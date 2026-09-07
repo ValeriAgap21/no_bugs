@@ -1,0 +1,355 @@
+### Precondition (Create user by admin and create account by user)
+
+### Create user1
+POST http://localhost:4111/api/v1/admin/users
+Content-Type: application/json
+Authorization: Basic YWRtaW46YWRtaW4=
+
+{
+  "username": "katya19981",
+  "password": "Katya1998!",
+  "role": "USER"
+}
+
+### Create user2
+POST http://localhost:4111/api/v1/admin/users
+Content-Type: application/json
+Authorization: Basic YWRtaW46YWRtaW4=
+
+{
+  "username": "pasha19981",
+  "password": "Pasha1998!",
+  "role": "USER"
+}
+
+
+### Create Account for user1
+POST http://localhost:4111/api/v1/accounts
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+
+}
+
+### Precondition (Create new account for user2)
+
+### Create Account for user2
+POST http://localhost:4111/api/v1/accounts
+Content-Type: application/json
+Authorization: Basic cGFzaGExOTk4MTpQYXNoYTE5OTgh
+
+{
+
+}
+### Check deposit functionality
+
+### Authorized user can make deposit with max valid sum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": 1000
+}
+
+### Authorized user can make deposit with max valid sum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": 5000
+}
+
+### Authorized user can not make deposit with sum greater than maximum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": 5001
+}
+
+### Authorized user can not make deposit without sum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": null
+}
+
+### Authorized user can not make deposit with 0 as sum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": 0
+}
+
+### Authorized user can not make deposit with negative sum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": -1
+}
+
+
+### Authorized user can not make deposit to another user's account
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 2,
+  "balance": 3000
+}
+
+### Authorized user can not make deposit to non-existing account
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 999999,
+  "balance": 1000
+}
+
+### Check transfer functionality
+
+### User can transfer valid amount to other user's account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": 1
+}
+
+### User can transfer max valid amount to other user's account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": 10000
+}
+
+### User can not transfer more than max amount to other user's account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": 10001
+}
+
+### User can not transfer more than available balance to other user's account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": 5000
+}
+
+### User can not transfer zero amount
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": 0
+}
+
+### User can not transfer negative amount to other user's account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": -1
+}
+
+### Precondition (Create new account for same user)
+
+POST http://localhost:4111/api/v1/accounts
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+
+}
+
+### User can transfer valid amount to other own account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 3,
+  "amount": 100
+}
+
+### User can not transfer money from other user's account
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 2,
+  "receiverAccountId": 1,
+  "amount": 50
+}
+
+### Check updating user's name in profile
+
+### Authorized user can update the name on valid format
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina Petrova"
+}
+
+### Authorized user can not update the name on one word
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina"
+}
+
+### Authorized user can not update the name on numbers
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": 123
+}
+
+### Authorized user can not update the name without space
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "EkaterinaPetrova"
+}
+
+### Authorized user can not update the name on null
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": null
+}
+
+### Authorized user can not update name with more than two words
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina Anna Petrova"
+}
+
+### Authorized user can not update name on just spaces
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": " "
+}
+
+### Authorized user can not update name with numbers inside words
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina Petr0va"
+}
+
+### Authorized user can not update name with special characters
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina Petrova!"
+}
+
+### Authorized user can not update name with multiple spaces between words
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina  Petrova"
+}
+
+### Authorized user can not update name with empty value
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": ""
+}
+
+### Authorized user can not update profile without name
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+}
+
+### Authorized user can not update name with leading space
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": " Ekaterina Petrova"
+}
+
+### Authorized user can not update name with trailing space
+PUT http://localhost:4111/api/v1/customer/profile
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "name": "Ekaterina Petrova "
+}
+
+
