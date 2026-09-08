@@ -44,14 +44,24 @@ Authorization: Basic cGFzaGExOTk4MTpQYXNoYTE5OTgh
 }
 ### Check deposit functionality
 
-### Authorized user can make deposit with max valid sum
+### Authorized user can make deposit with valid sum
 POST http://localhost:4111/api/v1/accounts/deposit
 Content-Type: application/json
 Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
 
 {
   "id": 1,
-  "balance": 1000
+  "balance": 0.01
+}
+
+### Authorized user can make deposit with amount just below maximum
+POST http://localhost:4111/api/v1/accounts/deposit
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "id": 1,
+  "balance": 4999.99
 }
 
 ### Authorized user can make deposit with max valid sum
@@ -71,7 +81,7 @@ Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
 
 {
   "id": 1,
-  "balance": 5001
+  "balance": 5000.01
 }
 
 ### Authorized user can not make deposit without sum
@@ -127,7 +137,7 @@ Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
 
 ### Check transfer functionality
 
-### User can transfer valid amount to other user's account
+### User can transfer minimum valid amount to other user's account
 POST http://localhost:4111/api/v1/accounts/transfer
 Content-Type: application/json
 Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
@@ -135,7 +145,18 @@ Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
 {
   "senderAccountId": 1,
   "receiverAccountId": 2,
-  "amount": 1
+  "amount": 0.01
+}
+
+### User can transfer amount just below maximum
+POST http://localhost:4111/api/v1/accounts/transfer
+Content-Type: application/json
+Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
+
+{
+  "senderAccountId": 1,
+  "receiverAccountId": 2,
+  "amount": 9999.99
 }
 
 ### User can transfer max valid amount to other user's account
@@ -157,7 +178,7 @@ Authorization: Basic a2F0ZTE5OTgxOkthdGUxOTk4IQ==
 {
   "senderAccountId": 1,
   "receiverAccountId": 2,
-  "amount": 10001
+  "amount": 10000.01
 }
 
 ### User can not transfer more than available balance to other user's account
