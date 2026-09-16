@@ -48,10 +48,12 @@ public class UpdateUserNameTest {
 
     @Test
     public void userCanUpdateNameOnValidFormatTest() {
+        String newName = "Ekaterina Petrova";
+
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(""" 
                         {
                         "name": "Ekaterina Petrova"
@@ -63,6 +65,15 @@ public class UpdateUserNameTest {
                 .statusCode(HttpStatus.SC_OK)
                 .body("message", Matchers.equalTo("Profile updated successfully"))
                 .body("customer.name", Matchers.equalTo("Ekaterina Petrova"));
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body("name", Matchers.equalTo(newName));
     }
 
     public static Stream<Arguments> userNameInvalidData() {
@@ -83,6 +94,16 @@ public class UpdateUserNameTest {
     @MethodSource("userNameInvalidData")
     @ParameterizedTest
     public void userCanNotUpdateTheNameWithInvalidDataTest(String name, String error) {
+        String nameBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("name");
+
         String requestBody = String.format(
                 """
                         {
@@ -93,21 +114,40 @@ public class UpdateUserNameTest {
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(requestBody)
                 .put("http://localhost:4111/api/v1/customer/profile")
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.SC_BAD_REQUEST)
                 .body(Matchers.equalTo(error));
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body("name", Matchers.equalTo(nameBefore));
     }
 
     @Test
     public void userCanNotUpdateNameWithEmptyBodyTest() {
+        String nameBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("name");
+
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(""" 
                         {
                         
@@ -117,14 +157,34 @@ public class UpdateUserNameTest {
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.SC_BAD_REQUEST);
+
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body("name", Matchers.equalTo(nameBefore));
     }
 
     @Test
     public void userCanNotUpdateNameWithNullTest() {
+        String nameBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("name");
+
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(""" 
                         {
                         "name": null
@@ -134,5 +194,14 @@ public class UpdateUserNameTest {
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.SC_BAD_REQUEST);
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body("name", Matchers.equalTo(nameBefore));
     }
 }

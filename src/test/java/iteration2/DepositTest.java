@@ -74,7 +74,7 @@ public class DepositTest {
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(""" 
                       {
                      
@@ -90,14 +90,24 @@ public class DepositTest {
     public static Stream<Arguments> amountForDepositValidData() {
         return Stream.of(
                 // amount field validation
-                Arguments.of( 1, 0.01),
-                Arguments.of( 1, 4999.99),
-                Arguments.of( 1, 5000));
+                Arguments.of( 3, 0.01),
+                Arguments.of( 3, 4999.99),
+                Arguments.of( 3, 5000));
     }
 
     @MethodSource("amountForDepositValidData")
     @ParameterizedTest
     public void userCanMakeDepositWithValidAmountTest(int id, double balance) {
+        float balanceBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("find { it.id == " + id + " }.balance");
+
         String requestBody = String.format(
                 """ 
                       {
@@ -109,26 +119,48 @@ public class DepositTest {
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(requestBody)
                 .post("http://localhost:4111/api/v1/accounts/deposit")
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.SC_OK);
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body(
+                        "find { it.id == " + id + " }.balance",
+                        Matchers.equalTo(balanceBefore + (float) balance)
+                );
     }
 
 
     public static Stream<Arguments> amountForDepositInvalidData() {
         return Stream.of(
                 // amount field validation
-                Arguments.of( 1, 0, "Deposit amount must be at least 0.01"),
-                Arguments.of( 1, -1, "Deposit amount must be at least 0.01"),
-                Arguments.of( 1, 5000.01, "Deposit amount cannot exceed 5000"));
+                Arguments.of( 3, 0, "Deposit amount must be at least 0.01"),
+                Arguments.of( 3, -1, "Deposit amount must be at least 0.01"),
+                Arguments.of( 3, 5000.01, "Deposit amount cannot exceed 5000"));
     }
 
     @MethodSource("amountForDepositInvalidData")
     @ParameterizedTest
     public void userCanNotMakeDepositWithInvalidAmountTest(int id, double balance, String error) {
+        float balanceBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("find { it.id == " + id + " }.balance");
+
         String requestBody = String.format(
                 """ 
                       {
@@ -140,21 +172,43 @@ public class DepositTest {
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(requestBody)
                 .post("http://localhost:4111/api/v1/accounts/deposit")
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.SC_BAD_REQUEST)
                 .body(Matchers.equalTo(error));
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body(
+                        "find { it.id == " + id + " }.balance",
+                        Matchers.equalTo(balanceBefore)
+                );
     }
 
     @Test
     public void userCanNotMakeDepositWithNullAmountTest() {
 
+        float balanceBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("find { it.id == " + 3 + " }.balance");
+
         String requestBody = """
             {
-              "id": 1,
+              "id": 3,
               "balance": null
             }
             """;
@@ -162,24 +216,46 @@ public class DepositTest {
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body(requestBody)
                 .post("http://localhost:4111/api/v1/accounts/deposit")
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.SC_BAD_REQUEST);
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body(
+                        "find { it.id == " + 3 + " }.balance",
+                        Matchers.equalTo(balanceBefore)
+                );
     }
 
     @Test
     public void userCanNotMakeDepositToAnotherUsersAccountTest() {
 
+        float balanceBefore = given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic cGFzaGExOTk4MTpQYXNoYTE5OTgh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .extract()
+                .path("find { it.id == " + 1 + " }.balance");
+
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
                 .body("""
             {
-              "id": 2,
+              "id": 1,
               "balance": 3000
             }
             """)
@@ -188,6 +264,18 @@ public class DepositTest {
                 .assertThat()
                 .statusCode(HttpStatus.SC_FORBIDDEN)
                 .body(Matchers.equalTo("Unauthorized access to account"));
+
+        given()
+                .accept(ContentType.JSON)
+                .header("Authorization", "Basic cGFzaGExOTk4MTpQYXNoYTE5OTgh")
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body(
+                        "find { it.id == " + 1 + " }.balance",
+                        Matchers.equalTo(balanceBefore)
+                );
     }
 
     @Test
@@ -196,7 +284,7 @@ public class DepositTest {
         given()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
+                .header("Authorization", "Basic cGFzaGExOTk4MTpQYXNoYTE5OTgh")
                 .body("""
             {
               "id": 99999,
@@ -208,5 +296,7 @@ public class DepositTest {
                 .assertThat()
                 .statusCode(HttpStatus.SC_FORBIDDEN)
                 .body(Matchers.equalTo("Unauthorized access to account"));
+
+        // impossible to check with GET nonExistingAccount
     }
 }
