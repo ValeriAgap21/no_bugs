@@ -17,7 +17,8 @@ public class RequestSpecs {
         return new RequestSpecBuilder()
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
-                .addFilter((io.restassured.filter.Filter) List.of(new RequestLoggingFilter(),
+                .addFilters(List.of(
+                        new RequestLoggingFilter(),
                         new ResponseLoggingFilter()))
                 .setBaseUri("http://localhost:4111");
     }
