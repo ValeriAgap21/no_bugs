@@ -57,7 +57,7 @@ public class UpdateUserNameTest extends BaseTest {
                 .post(userRequest);
 
         UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
-                .name("Ekaterina Petrova")
+                .name(RandomData.getName())
                 .build();
 
         new UpdateUserNameRequester(

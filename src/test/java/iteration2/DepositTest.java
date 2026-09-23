@@ -45,7 +45,7 @@ public class DepositTest extends BaseTest {
 
         AccountResponse accountBeforeDeposit = new CreateAccountRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -104,7 +104,7 @@ public class DepositTest extends BaseTest {
 
         AccountResponse accountBeforeDeposit = new CreateAccountRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -157,7 +157,7 @@ public class DepositTest extends BaseTest {
                         userRequest.getUsername(),
                         userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -224,7 +224,7 @@ public class DepositTest extends BaseTest {
                         userRequest1.getUsername(),
                         userRequest1.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -233,13 +233,13 @@ public class DepositTest extends BaseTest {
                         userRequest2.getUsername(),
                         userRequest2.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
         DepositRequest depositRequest = DepositRequest.builder()
                 .id(accountBeforeDepositForUser2.getId())
-                .balance(100.00)
+                .balance(RandomData.getValidDepositAmount())
                 .build();
 
         new DepositRequester(
@@ -306,7 +306,7 @@ public class DepositTest extends BaseTest {
 
         DepositRequest depositRequest = DepositRequest.builder()
                 .id(99999)
-                .balance(1000.0)
+                .balance(RandomData.getValidDepositAmount())
                 .build();
 
         new DepositRequester(

@@ -56,7 +56,7 @@ public class TransferTest extends BaseTest {
                         sender.getUsername(),
                         sender.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -106,7 +106,7 @@ public class TransferTest extends BaseTest {
                         receiver.getUsername(),
                         receiver.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -203,7 +203,7 @@ public class TransferTest extends BaseTest {
                         sender.getUsername(),
                         sender.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -253,7 +253,7 @@ public class TransferTest extends BaseTest {
                         receiver.getUsername(),
                         receiver.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -311,7 +311,7 @@ public class TransferTest extends BaseTest {
     @Test
     public void userCanMakeTransferWithValidAmountToOtherOwnAccountTest() {
 
-        double amount = 1000;
+        double amount = RandomData.getValidTransferAmount();
 
         CreateUserRequest userRequest = CreateUserRequest.builder()
                 .username(RandomData.getUsername())
@@ -329,7 +329,7 @@ public class TransferTest extends BaseTest {
                         userRequest.getUsername(),
                         userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -338,7 +338,7 @@ public class TransferTest extends BaseTest {
                         userRequest.getUsername(),
                         userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -429,7 +429,7 @@ public class TransferTest extends BaseTest {
     @Test
     public void userCanNotMakeTransferFromOtherUserAccountTest() {
 
-        double amount = 1000;
+        double amount = RandomData.getValidTransferAmount();
 
         CreateUserRequest sender = CreateUserRequest.builder()
                 .username(RandomData.getUsername())
@@ -458,7 +458,7 @@ public class TransferTest extends BaseTest {
                         receiver.getUsername(),
                         receiver.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -496,7 +496,7 @@ public class TransferTest extends BaseTest {
                         sender.getUsername(),
                         sender.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -583,7 +583,7 @@ public class TransferTest extends BaseTest {
                         sender.getUsername(),
                         sender.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
@@ -621,7 +621,7 @@ public class TransferTest extends BaseTest {
                         receiver.getUsername(),
                         receiver.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .as(AccountResponse.class);
 
