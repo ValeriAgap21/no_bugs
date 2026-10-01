@@ -1,79 +1,82 @@
 package iteration2;
 
-import io.restassured.RestAssured;
-import io.restassured.filter.log.RequestLoggingFilter;
-import io.restassured.filter.log.ResponseLoggingFilter;
-import io.restassured.http.ContentType;
-import org.apache.http.HttpStatus;
-import org.hamcrest.Matchers;
-import org.junit.jupiter.api.BeforeAll;
+import generators.RandomData;
+import iteration1.BaseTest;
+import models.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import requests.AdminCreateUserRequester;
+import requests.GetProfileRequester;
+import requests.UpdateUserNameRequester;
+import specs.RequestSpecs;
+import specs.ResponseSpecs;
 
-import java.util.List;
 import java.util.stream.Stream;
 
-import static io.restassured.RestAssured.given;
-
-public class UpdateUserNameTest {
-    @BeforeAll
-    public static void setupRestAssured() {
-        RestAssured.filters(
-                List.of(
-                        new RequestLoggingFilter(),
-                        new ResponseLoggingFilter()
-                )
-        );
-    }
+public class UpdateUserNameTest extends BaseTest {
 
     @Test
     public void userCanGetNameTest() {
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDA6S2F0ZTIwMDAh")
-                .body(""" 
-                      {
-                       
-                      }
-                       """)
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
-                .body("name", Matchers.nullValue());;
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUsername())
+                .password(RandomData.getPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
+
+        ProfileResponse profileResponse = new GetProfileRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
+                .extract()
+                .as(ProfileResponse.class);
+
+        softly.assertThat(profileResponse.getName())
+                .isNull();
     }
 
     @Test
     public void userCanUpdateNameOnValidFormatTest() {
-        String newName = "Ekaterina Petrova";
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUsername())
+                .password(RandomData.getPassword())
+                .role(UserRole.USER.toString())
+                .build();
 
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .body(""" 
-                        {
-                        "name": "Ekaterina Petrova"
-                        }
-                       """)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
-                .body("message", Matchers.equalTo("Profile updated successfully"))
-                .body("customer.name", Matchers.equalTo("Ekaterina Petrova"));
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
 
-        given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
-                .body("name", Matchers.equalTo(newName));
+        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
+                .name(RandomData.getName())
+                .build();
+
+        new UpdateUserNameRequester(
+                RequestSpecs.authAsUser(
+                             userRequest.getUsername(),
+                             userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .put(updateProfileRequest);
+
+        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
+                userRequest.getUsername(),
+                userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
+                .extract()
+                .as(ProfileResponse.class);
+
+        softly.assertThat(profileAfterUpdate.getName())
+                .isEqualTo(updateProfileRequest.getName());
     }
 
     public static Stream<Arguments> userNameInvalidData() {
@@ -94,114 +97,141 @@ public class UpdateUserNameTest {
     @MethodSource("userNameInvalidData")
     @ParameterizedTest
     public void userCanNotUpdateTheNameWithInvalidDataTest(String name, String error) {
-        String nameBefore = given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
+
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUsername())
+                .password(RandomData.getPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
+
+        ProfileResponse profileBeforeUpdate = new GetProfileRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
                 .extract()
-                .path("name");
+                .as(ProfileResponse.class);
 
-        String requestBody = String.format(
-                """
-                        {
-                        "name": "%s"
-                        }
-                        """, name);
+        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
+                .name(name)
+                .build();
 
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .body(requestBody)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_BAD_REQUEST)
-                .body(Matchers.equalTo(error));
+        new UpdateUserNameRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsBadRequest(error))
+                .put(updateProfileRequest);
 
-        given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
-                .body("name", Matchers.equalTo(nameBefore));
+        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
+                userRequest.getUsername(),
+                userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
+                .extract()
+                .as(ProfileResponse.class);
+
+        softly.assertThat(profileAfterUpdate.getName())
+                .isEqualTo(profileBeforeUpdate.getName());
+
     }
 
     @Test
     public void userCanNotUpdateNameWithEmptyBodyTest() {
-        String nameBefore = given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
+
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUsername())
+                .password(RandomData.getPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
+
+        ProfileResponse profileBeforeUpdate = new GetProfileRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
                 .extract()
-                .path("name");
+                .as(ProfileResponse.class);
 
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .body(""" 
-                        {
-                        
-                        }
-                       """)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_BAD_REQUEST);
+        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
+                .build();
 
+        new UpdateUserNameRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsBadRequest())
+                .put(updateProfileRequest);
 
-        given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
-                .body("name", Matchers.equalTo(nameBefore));
+        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
+                userRequest.getUsername(),
+                userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
+                .extract()
+                .as(ProfileResponse.class);
+
+        softly.assertThat(profileAfterUpdate.getName())
+                .isEqualTo(profileBeforeUpdate.getName());
+
     }
 
     @Test
     public void userCanNotUpdateNameWithNullTest() {
-        String nameBefore = given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
+
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUsername())
+                .password(RandomData.getPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
+
+        ProfileResponse profileBeforeUpdate = new GetProfileRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
                 .extract()
-                .path("name");
+                .as(ProfileResponse.class);
 
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .body(""" 
-                        {
-                        "name": null
-                        }
-                       """)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_BAD_REQUEST);
+        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
+                .name(null)
+                .build();
 
-        given()
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic a2F0ZTIwMDE6S2F0ZTIwMDEh")
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(HttpStatus.SC_OK)
-                .body("name", Matchers.equalTo(nameBefore));
+        new UpdateUserNameRequester(
+                RequestSpecs.authAsUser(
+                        userRequest.getUsername(),
+                        userRequest.getPassword()),
+                ResponseSpecs.requestReturnsBadRequest())
+                .put(updateProfileRequest);
+
+        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
+                userRequest.getUsername(),
+                userRequest.getPassword()),
+                ResponseSpecs.requestReturnsOK())
+                .get()
+                .extract()
+                .as(ProfileResponse.class);
+
+        softly.assertThat(profileAfterUpdate.getName())
+                .isEqualTo(profileBeforeUpdate.getName());
+
     }
 }
