@@ -1,43 +1,28 @@
 package iteration2;
 
-import generators.RandomData;
+import generators.RandomModelGenerator;
 import iteration1.BaseTest;
 import models.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.AdminCreateUserRequester;
-import requests.GetProfileRequester;
-import requests.UpdateUserNameRequester;
+import requests.skelethon.Endpoint;
+import requests.skelethon.requesters.CrudRequester;
+import requests.steps.AdminSteps;
+import requests.steps.ProfileSteps;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
-
+import static models.comparison.ProfileAssertions.*;
 import java.util.stream.Stream;
 
 public class UpdateUserNameTest extends BaseTest {
 
     @Test
     public void userCanGetNameTest() {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
-
-        ProfileResponse profileResponse = new GetProfileRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
+        ProfileResponse profileResponse = ProfileSteps.getProfile(userRequest);
 
         softly.assertThat(profileResponse.getName())
                 .isNull();
@@ -45,38 +30,18 @@ public class UpdateUserNameTest extends BaseTest {
 
     @Test
     public void userCanUpdateNameOnValidFormatTest() {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        String name = RandomModelGenerator
+                .generate(UpdateProfileRequest.class)
+                .getName();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
-                .name(RandomData.getName())
-                .build();
+        ProfileSteps.updateProfileName(userRequest, name);
 
-        new UpdateUserNameRequester(
-                RequestSpecs.authAsUser(
-                             userRequest.getUsername(),
-                             userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .put(updateProfileRequest);
+        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
-                userRequest.getUsername(),
-                userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
+        profileNameChangedTo(softly, profileAfterUpdate, name);
 
-        softly.assertThat(profileAfterUpdate.getName())
-                .isEqualTo(updateProfileRequest.getName());
     }
 
     public static Stream<Arguments> userNameInvalidData() {
@@ -98,140 +63,61 @@ public class UpdateUserNameTest extends BaseTest {
     @ParameterizedTest
     public void userCanNotUpdateTheNameWithInvalidDataTest(String name, String error) {
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
-        ProfileResponse profileBeforeUpdate = new GetProfileRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
+        ProfileSteps.tryUpdateProfileNameWithInvalidData(userRequest,name, error);
 
-        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
-                .name(name)
-                .build();
+        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        new UpdateUserNameRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsBadRequest(error))
-                .put(updateProfileRequest);
-
-        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
-                userRequest.getUsername(),
-                userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
-
-        softly.assertThat(profileAfterUpdate.getName())
-                .isEqualTo(profileBeforeUpdate.getName());
+        profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
     }
 
     @Test
     public void userCanNotUpdateNameWithEmptyBodyTest() {
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
-        ProfileResponse profileBeforeUpdate = new GetProfileRequester(
+        new CrudRequester(
                 RequestSpecs.authAsUser(
                         userRequest.getUsername(),
                         userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
-
-        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
-                .build();
-
-        new UpdateUserNameRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
+                Endpoint.UPDATE_PROFILE,
                 ResponseSpecs.requestReturnsBadRequest())
-                .put(updateProfileRequest);
+                .put();
 
-        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
-                userRequest.getUsername(),
-                userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
+        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        softly.assertThat(profileAfterUpdate.getName())
-                .isEqualTo(profileBeforeUpdate.getName());
+        profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
     }
 
     @Test
     public void userCanNotUpdateNameWithNullTest() {
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
-
-        ProfileResponse profileBeforeUpdate = new GetProfileRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
+        ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
         UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
                 .name(null)
                 .build();
 
-        new UpdateUserNameRequester(
+        new CrudRequester(
                 RequestSpecs.authAsUser(
                         userRequest.getUsername(),
                         userRequest.getPassword()),
+                Endpoint.UPDATE_PROFILE,
                 ResponseSpecs.requestReturnsBadRequest())
                 .put(updateProfileRequest);
 
-        ProfileResponse profileAfterUpdate = new GetProfileRequester(RequestSpecs.authAsUser(
-                userRequest.getUsername(),
-                userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .as(ProfileResponse.class);
+        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        softly.assertThat(profileAfterUpdate.getName())
-                .isEqualTo(profileBeforeUpdate.getName());
+        profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
     }
 }

@@ -5,20 +5,19 @@ import iteration1.BaseTest;
 import models.AccountResponse;
 import models.CreateUserRequest;
 import models.DepositRequest;
-import models.UserRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.AdminCreateUserRequester;
-import requests.CreateAccountRequester;
-import requests.DepositRequester;
-import requests.GetAccountsRequester;
+import requests.skelethon.Endpoint;
+import requests.skelethon.requesters.CrudRequester;
+import requests.steps.AccountSteps;
+import requests.steps.AdminSteps;
+import requests.steps.DepositSteps;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
-
-import java.util.List;
 import java.util.stream.Stream;
+import static models.comparison.AccountAssertions.*;
 
 public class DepositTest extends BaseTest {
     public static Stream<Arguments> amountForDepositValidData() {
@@ -32,50 +31,15 @@ public class DepositTest extends BaseTest {
     @MethodSource("amountForDepositValidData")
     @ParameterizedTest
     public void userCanMakeDepositWithValidAmountTest(double balance) {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
 
-        AccountResponse accountBeforeDeposit = new CreateAccountRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        DepositSteps.makeDeposit(userRequest, accountBeforeDeposit.getId(), balance);
 
-        DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountBeforeDeposit.getId())
-                .balance(balance)
-                .build();
+        AccountResponse accountAfterDeposit = AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
 
-        new DepositRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(depositRequest);
-
-        List<AccountResponse> accounts = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterDeposit = accounts.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeDeposit.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterDeposit.getBalance())
-                .isEqualTo(accountBeforeDeposit.getBalance() + balance);
+        accountBalanceIncreasedBy(softly, accountBeforeDeposit, accountAfterDeposit, balance);
 
     }
 
@@ -91,228 +55,84 @@ public class DepositTest extends BaseTest {
     @MethodSource("amountForDepositInvalidData")
     @ParameterizedTest
     public void userCanNotMakeDepositWithInvalidAmountTest(double balance, String error) {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
 
-        AccountResponse accountBeforeDeposit = new CreateAccountRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        DepositSteps.makeInvalidDeposit(userRequest, accountBeforeDeposit.getId(), balance, error);
 
-        DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountBeforeDeposit.getId())
-                .balance(balance)
-                .build();
+        AccountResponse accountAfterDeposit = AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
 
-        new DepositRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                ResponseSpecs.requestReturnsBadRequest(error))
-                .post(depositRequest);
-
-        List<AccountResponse> accounts = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterDeposit = accounts.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeDeposit.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterDeposit.getBalance())
-                .isEqualTo(accountBeforeDeposit.getBalance());
+        accountBalanceUnchanged(softly, accountBeforeDeposit, accountAfterDeposit);
 
     }
 
     @Test
     public void userCanNotMakeDepositWithNullAmountTest() {
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
-
-        AccountResponse accountBeforeDeposit  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
 
         DepositRequest depositRequest = DepositRequest.builder()
                 .id(accountBeforeDeposit.getId())
                 .balance(null)
                 .build();
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
+        new CrudRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
+                Endpoint.DEPOSIT,
                 ResponseSpecs.requestReturnsBadRequest())
                 .post(depositRequest);
 
-        List<AccountResponse> accounts = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        AccountResponse accountAfterDeposit = AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
 
-        AccountResponse accountAfterDeposit = accounts.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeDeposit.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterDeposit.getBalance())
-                .isEqualTo(accountBeforeDeposit.getBalance());
+        accountBalanceUnchanged(softly, accountBeforeDeposit, accountAfterDeposit);
 
     }
 
     @Test
     public void userCanNotMakeDepositToAnotherUsersAccountTest() {
 
-        CreateUserRequest userRequest1 = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest1 = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest1);
+        CreateUserRequest userRequest2 = AdminSteps.createUser();
 
-        CreateUserRequest userRequest2 = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        AccountResponse accountBeforeDepositForUser1 = AccountSteps.createAccount(userRequest1);
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest2);
-
-        AccountResponse accountBeforeDepositForUser1  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        userRequest1.getUsername(),
-                        userRequest1.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
-
-        AccountResponse accountBeforeDepositForUser2  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        userRequest2.getUsername(),
-                        userRequest2.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        AccountResponse accountBeforeDepositForUser2 = AccountSteps.createAccount(userRequest2);
 
         DepositRequest depositRequest = DepositRequest.builder()
                 .id(accountBeforeDepositForUser2.getId())
                 .balance(RandomData.getValidDepositAmount())
                 .build();
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        userRequest1.getUsername(),
-                        userRequest1.getPassword()),
+        new CrudRequester(RequestSpecs.authAsUser(userRequest1.getUsername(), userRequest1.getPassword()),
+                Endpoint.DEPOSIT,
                 ResponseSpecs.requestReturnsForbidden(
                         "Unauthorized access to account"))
                 .post(depositRequest);
 
-        List<AccountResponse> accountsForUser1 = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest1.getUsername(),
-                        userRequest1.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        AccountResponse accountAfterDepositForUser1 = AccountSteps.getAccounts(userRequest1, accountBeforeDepositForUser1.getId());
 
-        AccountResponse accountAfterDepositForUser1 = accountsForUser1.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeDepositForUser1.getId()))
-                .findFirst()
-                .orElseThrow();
+        accountBalanceUnchanged(softly, accountBeforeDepositForUser1, accountAfterDepositForUser1);
 
-        softly.assertThat(accountAfterDepositForUser1.getBalance())
-                .isEqualTo(accountBeforeDepositForUser1.getBalance());
+        AccountResponse accountAfterDepositForUser2 = AccountSteps.getAccounts(userRequest2, accountBeforeDepositForUser2.getId());
 
-        List<AccountResponse> accountsForUser2 = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest2.getUsername(),
-                        userRequest2.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterDepositForUser2 = accountsForUser2.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeDepositForUser2.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterDepositForUser2.getBalance())
-                .isEqualTo(accountBeforeDepositForUser2.getBalance());
-
+        accountBalanceUnchanged(softly, accountBeforeDepositForUser2, accountAfterDepositForUser2);
     }
 
     @Test
     public void userCanNotMakeDepositToNonExistingAccountTest() {
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
-
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
         DepositRequest depositRequest = DepositRequest.builder()
                 .id(99999)
                 .balance(RandomData.getValidDepositAmount())
                 .build();
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
+        new CrudRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
+                Endpoint.DEPOSIT,
                 ResponseSpecs.requestReturnsForbidden(
                         "Unauthorized access to account"))
                 .post(depositRequest);
