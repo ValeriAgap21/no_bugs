@@ -1,20 +1,25 @@
 package iteration2;
 
-import generators.RandomModelGenerator;
+import api.generators.RandomModelGenerator;
+import api.models.CreateUserRequest;
+import api.models.ProfileResponse;
+import api.models.UpdateProfileRequest;
 import iteration1.api.BaseTest;
-import models.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.skelethon.Endpoint;
-import requests.skelethon.requesters.CrudRequester;
-import requests.steps.AdminSteps;
-import requests.steps.ProfileSteps;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
-import static models.comparison.ProfileAssertions.*;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.ProfileSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
+
 import java.util.stream.Stream;
+
+import static api.models.comparison.ProfileAssertions.profileNameChangedTo;
+import static api.models.comparison.ProfileAssertions.profileNameUnchanged;
 
 public class UpdateUserNameTest extends BaseTest {
 
