@@ -17,8 +17,7 @@ public class TransferTest extends BaseUiTest {
 
     @Test
     public void userCanMakeTransferWithValidAmountToAnotherAccountTest() {
-        double deposit = 5000.0;
-
+        double deposit = RandomData.getValidDepositAmount();
         double amount = RandomData.getValidTransferAmount(deposit);
 
         CreateUserRequest sender = AdminSteps.createUser();
@@ -38,8 +37,7 @@ public class TransferTest extends BaseUiTest {
 
         new TransferPage().open().checkTransferOptions()
                 .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                        .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage()
-                                + amount + " to account ACC" + accountBeforeTransferForReceiver.getId() + "!");
+                        .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, accountBeforeTransferForReceiver.getId()));
 
         AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
@@ -56,7 +54,7 @@ public class TransferTest extends BaseUiTest {
 
     @Test
     public void userCanRepeatTransferOperationFromHistoryTest() {
-        double deposit = 5000.0;
+        double deposit = RandomData.getValidDepositAmount();
         double amount = RandomData.getValidTransferAmount(deposit);
 
         CreateUserRequest sender = AdminSteps.createUser();
@@ -76,12 +74,11 @@ public class TransferTest extends BaseUiTest {
 
         new TransferPage().open().checkTransferOptions()
                 .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage()
-                        + amount + " to account ACC" + accountBeforeTransferForReceiver.getId() + "!");
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, accountBeforeTransferForReceiver.getId()));
 
         new TransferPage().open().moveToTransferAgainOption()
                 .repeatTransfer(accountBeforeTransferForSender.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage() + amount + " successful from Account " + accountBeforeTransferForSender.getId() + " to " + accountBeforeTransferForReceiver.getId() + "!");
+                .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,accountBeforeTransferForSender.getId(),accountBeforeTransferForReceiver.getId()));
 
         AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
@@ -97,7 +94,7 @@ public class TransferTest extends BaseUiTest {
 
     @Test
     public void userCanNotMakeTransferWithoutConfirmationTest() {
-        double deposit = 5000.0;
+        double deposit = RandomData.getValidDepositAmount();
         double amount = RandomData.getValidTransferAmount(deposit);
 
         CreateUserRequest sender = AdminSteps.createUser();
@@ -133,7 +130,7 @@ public class TransferTest extends BaseUiTest {
 
     @Test
     public void userCanNotRepeatTransferOperationFromHistoryWithoutConfirmationTest() {
-        double deposit = 5000.0;
+        double deposit = RandomData.getValidDepositAmount();
         double amount = RandomData.getValidTransferAmount(deposit);
 
         CreateUserRequest sender = AdminSteps.createUser();
@@ -153,8 +150,7 @@ public class TransferTest extends BaseUiTest {
 
         new TransferPage().open().checkTransferOptions()
                 .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage()
-                        + amount + " to account ACC" + accountBeforeTransferForReceiver.getId() + "!");
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, accountBeforeTransferForReceiver.getId()));
 
         new TransferPage().open().moveToTransferAgainOption()
                 .tryToRepeatTransferWithoutConfirmation(accountBeforeTransferForSender.getId(), amount);
@@ -163,8 +159,8 @@ public class TransferTest extends BaseUiTest {
 
     @Test
     public void userCanNotMakeTransferMoreAvailableBalanceTest() {
-        double deposit = 5000.0;
-        double amount = 5000.01;
+        double deposit = RandomData.getValidDepositAmount();
+        double amount = RandomData.getDepositAmountAboveLimit();
 
         CreateUserRequest sender = AdminSteps.createUser();
         CreateUserRequest receiver = AdminSteps.createUser();
@@ -199,7 +195,7 @@ public class TransferTest extends BaseUiTest {
 
     @Test
     public void userCanNotMakeTransferWithEmptyRequiredFieldTest() {
-        double deposit = 5000.0;
+        double deposit = RandomData.getValidDepositAmount();
 
         CreateUserRequest sender = AdminSteps.createUser();
         CreateUserRequest receiver = AdminSteps.createUser();

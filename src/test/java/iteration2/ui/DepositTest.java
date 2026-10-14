@@ -27,8 +27,7 @@ public class DepositTest extends BaseUiTest {
                 .open()
                 .checkHeader()
                 .makeDeposit(accountBeforeDeposit.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_DEPOSITED.getMessage()
-                        + amount + " to account ACC" + accountBeforeDeposit.getId() + "!");
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_DEPOSITED.getMessage(amount, accountBeforeDeposit.getId()));
 
         AccountResponse accountAfterDeposit = AccountSteps.getAccounts(user, accountBeforeDeposit.getId());
 
@@ -44,7 +43,7 @@ public class DepositTest extends BaseUiTest {
 
         AccountResponse accountBeforeDeposit = AccountSteps.createAccount(user);
 
-        double amount = 5000.01;
+        double amount = RandomData.getDepositAmountAboveLimit();
 
         new DepositMoneyPage()
                 .open()

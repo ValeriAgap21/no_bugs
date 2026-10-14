@@ -1,5 +1,6 @@
 package iteration2.ui;
 
+import api.generators.RandomData;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.ProfileResponse;
@@ -62,7 +63,7 @@ public class UpdateUserNameTest extends BaseUiTest {
 
         authAsUser(user);
 
-        String name = "Kate123";
+        String name = RandomData.getInvalidName();
 
         new EditProfilePage().open().checkHeader()
                 .editName(name)
