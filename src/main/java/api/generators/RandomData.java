@@ -27,6 +27,6 @@ public class RandomData {
         int maxTransfer = (int) Math.round(maxAmount * 100);
 
         return ThreadLocalRandom.current()
-                .nextInt(1, maxTransfer + 1) / 100.0;
+                .nextInt(2, maxTransfer + 1) / 100.0;
     }
 }
