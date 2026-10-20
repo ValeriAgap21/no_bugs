@@ -1,17 +1,15 @@
 package iteration1;
 
-import generators.RandomData;
 import models.CreateUserRequest;
 import models.LoginUserRequest;
-import models.UserRole;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
-import requests.AdminCreateUserRequester;
-import requests.LoginUserRequester;
+import requests.skelethon.Endpoint;
+import requests.skelethon.requesters.CrudRequester;
+import requests.skelethon.requesters.ValidatedCrudRequester;
+import requests.steps.AdminSteps;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
-
-import static io.restassured.RestAssured.given;
 
 public class LoginUserTest {
     @Test
@@ -19,10 +17,11 @@ public class LoginUserTest {
 
         LoginUserRequest userRequest = LoginUserRequest.builder()
                         .username("admin")
-                        .username("admin")
+                        .password("admin")
                         .build();
 
-        new LoginUserRequester(RequestSpecs.unauthSpec(),
+        new ValidatedCrudRequester<CreateUserRequest>(RequestSpecs.unauthSpec(),
+                Endpoint.LOGIN,
                 ResponseSpecs.requestReturnsOK())
                 .post(userRequest);
 
@@ -30,19 +29,11 @@ public class LoginUserTest {
     @Test
     public void userCanGenerateAuthTokenTest() {
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                        .username(RandomData.getUsername())
-                        .password(RandomData.getPassword())
-                        .role(UserRole.USER.toString())
-                        .build();
-        // create user
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
 
-       new LoginUserRequester(RequestSpecs.unauthSpec(),
+        new CrudRequester(RequestSpecs.unauthSpec(),
+               Endpoint.LOGIN,
                ResponseSpecs.requestReturnsOK())
                .post(LoginUserRequest.builder().username(userRequest.getUsername()).password(userRequest.getPassword()).build())
                .header("Authorization", Matchers.notNullValue());

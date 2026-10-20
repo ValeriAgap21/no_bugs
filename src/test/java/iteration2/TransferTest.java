@@ -7,14 +7,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.*;
+import requests.skelethon.Endpoint;
+import requests.skelethon.requesters.CrudRequester;
+import requests.steps.AccountSteps;
+import requests.steps.AdminSteps;
+import requests.steps.DepositSteps;
+import requests.steps.TransferSteps;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
-
-import java.util.List;
 import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.within;
+import static models.comparison.AccountAssertions.*;
 
 public class TransferTest extends BaseTest {
 
@@ -29,139 +31,30 @@ public class TransferTest extends BaseTest {
     @MethodSource("amountForTransferValidData")
     @ParameterizedTest
     public void userCanMakeTransferWithValidAmountToAnotherAccountTest(double amount) {
-        CreateUserRequest sender = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(sender);
+        double deposit = 5000.0;
 
-        CreateUserRequest receiver = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest sender = AdminSteps.createUser();
+        CreateUserRequest receiver = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(receiver);
+        AccountResponse senderAccount = AccountSteps.createAccount(sender);
 
-        AccountResponse senderAccount  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
+        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
 
-        DepositRequest firstDeposit = DepositRequest.builder()
-                .id(senderAccount.getId())
-                .balance(5000.0)
-                .build();
+        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(firstDeposit);
+        AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
 
-        DepositRequest secondDeposit = DepositRequest.builder()
-                .id(senderAccount.getId())
-                .balance(5000.0)
-                .build();
+        TransferSteps.makeTransfer(sender, senderAccount.getId(), accountBeforeTransferForReceiver.getId(), amount);
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(secondDeposit);
+        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-        List<AccountResponse> senderAccountsBeforeTransfer = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        accountBalanceDecreasedBy(softly, accountBeforeTransferForSender, accountAfterTransferForSender, amount);
 
-        AccountResponse accountBeforeTransferForSender =
-                senderAccountsBeforeTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(senderAccount.getId()))
-                        .findFirst()
-                        .orElseThrow();
+        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        AccountResponse accountBeforeTransferForReceiver  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
-
-        TransferRequest transferRequest = TransferRequest.builder()
-                .senderAccountId(accountBeforeTransferForSender.getId())
-                .receiverAccountId(accountBeforeTransferForReceiver.getId())
-                .amount(amount)
-                .build();
-
-        new TransferRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(transferRequest);
-
-        List<AccountResponse> accountsForSender = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterTransferForSender = accountsForSender.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForSender.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterTransferForSender.getBalance())
-                .isCloseTo(
-                        accountBeforeTransferForSender.getBalance() - amount,
-                        within(0.001)
-                );
-
-        List<AccountResponse> accountsForReceiver = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterTransferForReceiver = accountsForReceiver.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForReceiver.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterTransferForReceiver.getBalance())
-                .isCloseTo(
-                        accountBeforeTransferForReceiver.getBalance() + amount,
-                        within(0.001));
+        accountBalanceIncreasedBy(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver, amount) ;
     }
 
 
@@ -176,253 +69,57 @@ public class TransferTest extends BaseTest {
     @MethodSource("amountForTransferInvalidData")
     @ParameterizedTest
     public void userCanNotMakeTransferWithInvalidAmountToAnotherAccountTest(double amount, String error) {
-        CreateUserRequest sender = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        double deposit = 5000.0;
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(sender);
+        CreateUserRequest sender = AdminSteps.createUser();
+        CreateUserRequest receiver = AdminSteps.createUser();
 
-        CreateUserRequest receiver = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        AccountResponse senderAccount = AccountSteps.createAccount(sender);
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(receiver);
+        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
+        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
 
-        AccountResponse senderAccount  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
 
-        DepositRequest firstDeposit = DepositRequest.builder()
-                .id(senderAccount.getId())
-                .balance(5000.0)
-                .build();
+        AccountResponse accountBeforeTransferForSender  = AccountSteps.getAccounts(sender, senderAccount.getId());
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(firstDeposit);
+        AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
 
-        DepositRequest secondDeposit = DepositRequest.builder()
-                .id(senderAccount.getId())
-                .balance(5000.0)
-                .build();
+        TransferSteps.makeInvalidTransfer(sender, senderAccount.getId(), accountBeforeTransferForReceiver.getId(), amount, error);
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(secondDeposit);
+        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender .getId());
 
-        List<AccountResponse> senderAccountsBeforeTransfer = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
 
-        AccountResponse accountBeforeTransferForSender =
-                senderAccountsBeforeTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(senderAccount.getId()))
-                        .findFirst()
-                        .orElseThrow();
+        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        AccountResponse accountBeforeTransferForReceiver  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
-
-        TransferRequest transferRequest = TransferRequest.builder()
-                .senderAccountId(accountBeforeTransferForSender.getId())
-                .receiverAccountId(accountBeforeTransferForReceiver.getId())
-                .amount(amount)
-                .build();
-
-        new TransferRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
-                ResponseSpecs.requestReturnsBadRequest(error))
-                .post(transferRequest);
-
-        List<AccountResponse> accountsForSender = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterTransferForSender = accountsForSender.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForSender.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(
-                        accountBeforeTransferForSender.getBalance());
-
-        List<AccountResponse> accountsForReceiver = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterTransferForReceiver = accountsForReceiver.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForReceiver.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance());
+        accountBalanceUnchanged(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
 
     }
 
     @Test
     public void userCanMakeTransferWithValidAmountToOtherOwnAccountTest() {
 
-        double amount = RandomData.getValidTransferAmount();
+        double balance = RandomData.getValidDepositAmount();
+        double amount = RandomData.getValidTransferAmount(balance);
 
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest userRequest = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
+        AccountResponse userAccount1  = AccountSteps.createAccount(userRequest);
+        AccountResponse userAccount2  = AccountSteps.createAccount(userRequest);
 
-        AccountResponse userAccount1  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        DepositSteps.makeDeposit(userRequest, userAccount1.getId(), balance);
 
-        AccountResponse userAccount2  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        AccountResponse account1BeforeTransfer = AccountSteps.getAccounts(userRequest, userAccount1.getId());
+        AccountResponse account2BeforeTransfer = AccountSteps.getAccounts(userRequest, userAccount2.getId());
 
-        DepositRequest firstDeposit = DepositRequest.builder()
-                .id(userAccount1.getId())
-                .balance(5000.0)
-                .build();
+        TransferSteps.makeTransfer(userRequest, userAccount1.getId(), userAccount2.getId(), amount);
 
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(firstDeposit);
+        AccountResponse account1AfterTransfer = AccountSteps.getAccounts(userRequest, userAccount1.getId());
+        AccountResponse account2AfterTransfer = AccountSteps.getAccounts(userRequest, userAccount2.getId());
 
-        List<AccountResponse> userAccountsBeforeTransfer = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        accountBalanceIncreasedBy(softly, account1BeforeTransfer, account1AfterTransfer, amount);
 
-        AccountResponse account1BeforeTransfer  =
-                userAccountsBeforeTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(userAccount1.getId()))
-                        .findFirst()
-                        .orElseThrow();
-
-        AccountResponse account2BeforeTransfer =
-                userAccountsBeforeTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(userAccount2.getId()))
-                        .findFirst()
-                        .orElseThrow();
-
-        TransferRequest transferRequest = TransferRequest.builder()
-                .senderAccountId(account1BeforeTransfer .getId())
-                .receiverAccountId(userAccount2.getId())
-                .amount(amount)
-                .build();
-
-        new TransferRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(transferRequest);
-
-        List<AccountResponse> userAccountsAfterTransfer = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse account1AfterTransfer =
-                userAccountsAfterTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(userAccount1.getId()))
-                        .findFirst()
-                        .orElseThrow();
-
-        AccountResponse account2AfterTransfer =
-                userAccountsAfterTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(userAccount2.getId()))
-                        .findFirst()
-                        .orElseThrow();
-
-        softly.assertThat(account1AfterTransfer.getBalance())
-                .isCloseTo(
-                        account1BeforeTransfer.getBalance() - amount,
-                        within(0.001)
-                );
-
-        softly.assertThat(account2AfterTransfer.getBalance())
-                .isCloseTo(
-                        account2BeforeTransfer.getBalance() + amount,
-                        within(0.001)
-                );
+        accountBalanceIncreasedBy(softly, account2BeforeTransfer, account2AfterTransfer, amount);
 
     }
 
@@ -430,75 +127,18 @@ public class TransferTest extends BaseTest {
     public void userCanNotMakeTransferFromOtherUserAccountTest() {
 
         double amount = RandomData.getValidTransferAmount();
+        double balance = 5000.0;
 
-        CreateUserRequest sender = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        CreateUserRequest sender = AdminSteps.createUser();
+        CreateUserRequest receiver = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(sender);
+        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
 
-        CreateUserRequest receiver = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+        DepositSteps.makeDeposit(receiver, receiverAccount.getId(), balance);
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(receiver);
+        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
 
-        AccountResponse receiverAccount  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
-
-        DepositRequest firstDeposit = DepositRequest.builder()
-                .id(receiverAccount.getId())
-                .balance(5000.0)
-                .build();
-
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(firstDeposit);
-
-        List<AccountResponse> receiverAccountsBeforeTransfer = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountBeforeTransferForReceiver =
-                receiverAccountsBeforeTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(receiverAccount.getId()))
-                        .findFirst()
-                        .orElseThrow();
-
-        AccountResponse accountBeforeTransferForSender  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+        AccountResponse accountBeforeTransferForSender = AccountSteps.createAccount(sender);
 
         TransferRequest transferRequest = TransferRequest.builder()
                 .senderAccountId(accountBeforeTransferForReceiver.getId())
@@ -506,48 +146,18 @@ public class TransferTest extends BaseTest {
                 .amount(amount)
                 .build();
 
-        new TransferRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
+        new CrudRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
+                Endpoint.TRANSFER,
                 ResponseSpecs.requestReturnsForbidden("Unauthorized access to account"))
                 .post(transferRequest);
 
-        List<AccountResponse> accountsForSender = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-        AccountResponse accountAfterTransferForSender = accountsForSender.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForSender.getId()))
-                .findFirst()
-                .orElseThrow();
+        accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
 
-        softly.assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(
-                        accountBeforeTransferForSender.getBalance());
+        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        List<AccountResponse> accountsForReceiver = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountAfterTransferForReceiver = accountsForReceiver.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForReceiver.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance());
+        accountBalanceUnchanged(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
 
     }
 
@@ -555,75 +165,18 @@ public class TransferTest extends BaseTest {
     public void userCanNotTransferMoreThanAvailableBalanceToOtherUsersAccountTest() {
 
        double amount = 3000.0;
+       double balance = 1000.0;
 
-        CreateUserRequest sender = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+       CreateUserRequest sender = AdminSteps.createUser();
+       CreateUserRequest receiver = AdminSteps.createUser();
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(sender);
+       AccountResponse senderAccount = AccountSteps.createAccount(sender);
 
-        CreateUserRequest receiver = CreateUserRequest.builder()
-                .username(RandomData.getUsername())
-                .password(RandomData.getPassword())
-                .role(UserRole.USER.toString())
-                .build();
+       DepositSteps.makeDeposit(sender, senderAccount.getId(), balance);
 
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(receiver);
+       AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
 
-        AccountResponse senderAccount  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
-
-        DepositRequest depositRequest  = DepositRequest.builder()
-                .id(senderAccount.getId())
-                .balance(1000.0)
-                .build();
-
-        new DepositRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .post(depositRequest );
-
-        List<AccountResponse> senderAccountsBeforeTransfer = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
-
-        AccountResponse accountBeforeTransferForSender =
-                senderAccountsBeforeTransfer.stream()
-                        .filter(account ->
-                                account.getId().equals(senderAccount.getId()))
-                        .findFirst()
-                        .orElseThrow();
-
-        AccountResponse accountBeforeTransferForReceiver  = new CreateAccountRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .as(AccountResponse.class);
+       AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
 
         TransferRequest transferRequest = TransferRequest.builder()
                 .senderAccountId(accountBeforeTransferForSender.getId())
@@ -631,48 +184,19 @@ public class TransferTest extends BaseTest {
                 .amount(amount)
                 .build();
 
-        new TransferRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
+        new CrudRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
+                Endpoint.TRANSFER,
                 ResponseSpecs.requestReturnsBadRequest("Invalid transfer: insufficient funds or invalid accounts"))
                 .post(transferRequest);
 
-        List<AccountResponse> accountsForSender = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        sender.getUsername(),
-                        sender.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-        AccountResponse accountAfterTransferForSender = accountsForSender.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForSender.getId()))
-                .findFirst()
-                .orElseThrow();
+        accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
 
-        softly.assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(
-                        accountBeforeTransferForSender.getBalance());
+        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        List<AccountResponse> accountsForReceiver = new GetAccountsRequester(
-                RequestSpecs.authAsUser(
-                        receiver.getUsername(),
-                        receiver.getPassword()),
-                ResponseSpecs.requestReturnsOK())
-                .get()
-                .extract()
-                .jsonPath()
-                .getList("", AccountResponse.class);
+        accountBalanceUnchanged(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
 
-        AccountResponse accountAfterTransferForReceiver = accountsForReceiver.stream()
-                .filter(account ->
-                        account.getId().equals(accountBeforeTransferForReceiver.getId()))
-                .findFirst()
-                .orElseThrow();
-
-        softly.assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance());
     }
 
 
