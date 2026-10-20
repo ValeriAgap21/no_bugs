@@ -1,10 +1,10 @@
 package iteration1.api;
 
-import models.AccountResponse;
-import models.CreateUserRequest;
+import api.models.AccountResponse;
+import api.models.CreateUserRequest;
 import org.junit.jupiter.api.Test;
-import requests.steps.AccountSteps;
-import requests.steps.AdminSteps;
+import api.requests.steps.AccountSteps;
+import api.requests.steps.AdminSteps;
 
 public class CreateAccountTest extends BaseTest {
     @Test

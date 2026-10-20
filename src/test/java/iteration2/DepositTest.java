@@ -1,23 +1,25 @@
 package iteration2;
 
-import generators.RandomData;
+import api.generators.RandomData;
 import iteration1.api.BaseTest;
-import models.AccountResponse;
-import models.CreateUserRequest;
-import models.DepositRequest;
+import api.models.AccountResponse;
+import api.models.CreateUserRequest;
+import api.models.DepositRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.skelethon.Endpoint;
-import requests.skelethon.requesters.CrudRequester;
-import requests.steps.AccountSteps;
-import requests.steps.AdminSteps;
-import requests.steps.DepositSteps;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AccountSteps;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.DepositSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import java.util.stream.Stream;
-import static models.comparison.AccountAssertions.*;
+
+import static api.models.comparison.AccountAssertions.accountBalanceIncreasedBy;
+import static api.models.comparison.AccountAssertions.accountBalanceUnchanged;
 
 public class DepositTest extends BaseTest {
     public static Stream<Arguments> amountForDepositValidData() {

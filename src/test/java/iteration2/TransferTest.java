@@ -1,22 +1,25 @@
 package iteration2;
 
-import generators.RandomData;
+import api.generators.RandomData;
+import api.models.AccountResponse;
+import api.models.CreateUserRequest;
+import api.models.TransferRequest;
 import iteration1.api.BaseTest;
-import models.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.skelethon.Endpoint;
-import requests.skelethon.requesters.CrudRequester;
-import requests.steps.AccountSteps;
-import requests.steps.AdminSteps;
-import requests.steps.DepositSteps;
-import requests.steps.TransferSteps;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AccountSteps;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.DepositSteps;
+import api.requests.steps.TransferSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import java.util.stream.Stream;
-import static models.comparison.AccountAssertions.*;
+
+import static api.models.comparison.AccountAssertions.*;
 
 public class TransferTest extends BaseTest {
 
