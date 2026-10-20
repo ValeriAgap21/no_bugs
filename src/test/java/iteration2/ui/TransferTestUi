@@ -1,0 +1,153 @@
+##Positive
+1. Title: User can make valid transfer
+
+Precondition:
+-admin create user
+-user login to app
+-user create account
+-user make deposit on own account
+-check balance before transfer
+-admin create user 2
+-user 2 login to app
+-user 2 create account
+
+Steps:
+1. Click on "Make a Transfer"
+2. Choose account
+3. Enter recipient account
+4. Enter valid amount for transfer
+5. CLick on Confirm checkbox
+6. Click on "Send Transfer"
+
+Expected Result:
+1. Make a Transfer page is opened
+2. Alert: Successfully transferred $sum to account №Account!
+3. Transfer exists in account transactions (API)
+4. Balance on receiver account decreased after transfer (API)
+5. Balance on receiver account increased after transfer (API)
+
+2. Title: User can repeat transfer operation from history
+Precondition:
+-admin create user
+-user login to app
+-user create account
+-user made deposit on own account
+-user made transfer transaction
+-check balance before transfer
+
+Steps:
+1. Click on "Make a Transfer"
+2. Click on "Transfer Again"
+3. Click on "Repeat" button near with match transaction
+4. CLick on Confirm checkbox
+5. Click on "Send Transfer"
+
+Expected Result:
+1. Make a Transfer page is opened
+After click "Repeat" for the required transaction
+- Sender account is populated correctly
+- Recipient account is populated correctly
+- Amount is populated correctly
+2. Alert: Transfer of $sum successful from Account № to №!
+3. Transfer exists in account transactions (API)
+4. Balance on receiver account decreased after transfer (API)
+5. Balance on receiver account increased after transfer (API)
+
+
+
+##Negative
+1. Title: User can not make transfer without confirming
+
+Precondition:
+-admin create user
+-user login to app
+-user create account
+-user make deposit on own account
+-check balance before transfer
+-admin create user 2
+-user 2 login to app
+-user 2 create account
+
+Steps:
+1. Click on "Make a Transfer"
+2. Choose account
+3. Enter recipient account
+4. Enter valid amount for transfer
+5. Click on "Send Transfer"
+
+Expected Result:
+1. Make a Transfer page is opened
+2. Alert: Please fill all fields and confirm.
+3. Transfer is not exist in account transactions (API)
+
+2. Title: User can not repeat transfer operation from history without checking Confirm checkbox
+Precondition:
+-admin create user
+-user login to app
+-user create account
+-user made deposit on own account
+-user made transfer transaction
+-check balance before transfer
+
+Steps:
+1. Click on "Make a Transfer"
+2. Click on "Transfer Again"
+3. Click on "Repeat" button near with match transaction
+5. Click on "Send Transfer"
+
+Expected Result:
+1. Make a Transfer page is opened
+2. "Send Transfer" button is disabled and not clickable
+
+3. Title: User cannot transfer more than available balance
+
+ Preconditions:
+-admin create user
+-user login to app
+-user create account
+-user make deposit on own account
+-check balance before transfer
+-admin create user 2
+-user 2 login to app
+-user 2 create account
+-user1 has $100 on account
+
+Steps:
+1. Open "Make a Transfer"
+2. Select sender account
+3. Enter receiver account
+4. Enter 100.01
+5. Confirm transfer
+6. Click "Send Transfer"
+
+Expected Results:
+1.Alert: Error: Invalid transfer: insufficient funds or invalid accounts
+2.Sender balance is not changed (API)
+3.Receiver balance is not changed (API)
+4.Transfer is not exist in account transactions (API)
+
+4.Title: User cannot make transfer with required field empty
+
+Preconditions:
+-admin create user
+-user login to app
+-user create account
+-user make deposit on own account
+-check balance before transfer
+-admin create user 2
+-user 2 login to app
+-user 2 create account
+
+Steps:
+1. Open "Make a Transfer"
+2. Select sender account
+3. Enter receiver account
+4. Leave amount empty
+5. Confirm transfer
+6. Click "Send Transfer"
+
+Expected Results:
+1.Alert: Please fill all fields and confirm.
+2.Sender balance is not changed (API)
+3.Receiver balance is not changed (API)
+4.Transfer is not exist in account transactions (API)

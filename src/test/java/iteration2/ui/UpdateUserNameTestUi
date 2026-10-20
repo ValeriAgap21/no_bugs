@@ -1,0 +1,52 @@
+##Positive
+
+1. Title: User can update name in profile
+
+Precondition:
+-admin create user
+-user login to app
+
+Steps:
+1. Click to userName in the header
+2. Enter valid name (two words with letters only)
+3. Click Save Changes
+
+Expected Result:
+1. Edit Profile dashboard is opened
+2. Alert: Name updated successfully!
+3. Name is updated in the profile
+4. Updated name is returned by API
+
+
+##Negative
+1. Title: User can not update name in profile with empty field
+
+Precondition:
+-admin create user
+-user login to app
+
+Steps:
+1. Click to userName in the header
+2. Leave empty field
+3. Click Save Changes
+
+Expected Result:
+1. Edit Profile dashboard is opened
+2. Alert: Please enter a valid name.
+3. Name is not changed (API)
+
+2. Title: User can not update name in profile with invalid data
+
+Precondition:
+-admin create user
+-user login to app
+
+Steps:
+1. Click to userName in the header
+2. Enter invalid data (one word/numbers)
+3. Click Save Changes
+
+Expected Result:
+1. Edit Profile dashboard is opened
+2. Alert: Name must contain two words with letters only
+3. Name is not changed (API)

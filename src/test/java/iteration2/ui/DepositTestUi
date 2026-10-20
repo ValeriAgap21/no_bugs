@@ -1,0 +1,58 @@
+##Positive
+1. Title: User can make valid deposit
+
+Precondition:
+-admin create user
+-user login to app
+-user create account
+-check balance before deposit
+
+Steps:
+1. Click on "Deposit Money"
+2. Choose account
+3. Enter valid amount for deposit
+4. Click on "Deposit"
+
+Expected Result:
+1. Deposit Money page is opened
+2. Alert: Successfully deposited $sum to account №Account!
+3. Deposit exists in account transactions (API)
+4. Balance on account increased after deposit
+
+##Negative
+1. Title: User can not make deposit with more than max sum
+
+Precondition:
+-admin create user
+-user login to app
+-user create account
+-check balance before deposit
+
+Steps:
+1. Click on "Deposit Money"
+2. Choose account
+3. Enter 5000.01 amount for deposit
+4. Click on "Deposit"
+
+Expected Result:
+1. Deposit Money page is opened
+2. Alert: Please deposit less or equal to 5000$.
+3. Deposit not exists in account transactions (API)
+4. Balance is not changed (API)
+
+2. Title: User can not make deposit with empty amount field
+
+Precondition:
+-admin create user
+-user login to app
+-user create account
+
+Steps:
+1. Click on "Deposit Money"
+2. Choose account
+3. Leave empty amount field
+4. Click on "Deposit"
+
+Expected Result:
+1. Deposit Money page is opened
+2. Alert: Please enter a valid amount.
