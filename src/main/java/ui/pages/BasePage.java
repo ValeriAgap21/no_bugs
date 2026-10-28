@@ -6,6 +6,7 @@ import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import org.assertj.core.api.SoftAssertions;
 import org.openqa.selenium.Alert;
 import ui.elements.BaseElement;
 
@@ -32,8 +33,12 @@ public abstract class BasePage<T extends  BasePage> {
 
     public T checkAlertMessageAndAccept(String bankAlert) {
         Alert alert = switchTo().alert();
-        assertThat(alert.getText()).contains(bankAlert);
+
+        try {
+            assertThat(alert.getText()).contains(bankAlert);
+        } finally {
         alert.accept();
+        }
         return (T) this;
     }
 
@@ -50,5 +55,16 @@ public abstract class BasePage<T extends  BasePage> {
     // ElementCollection -> List<BaseElement>
     protected <T extends BaseElement> List<T> generatePageElements(ElementsCollection elementsCollection, Function<SelenideElement, T> constructor) {
         return elementsCollection.stream().map(constructor).toList();
+    }
+
+    public T checkAlertMessageAndAcceptSoftly(SoftAssertions softly, String bankAlert) {
+        Alert alert = switchTo().alert();
+
+        try {
+            softly.assertThat(alert.getText()).contains(bankAlert);
+        } finally {
+            alert.accept();
+        }
+        return (T) this;
     }
 }

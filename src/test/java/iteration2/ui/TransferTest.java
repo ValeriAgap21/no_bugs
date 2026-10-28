@@ -73,7 +73,7 @@ public class TransferTest extends BaseUiTest {
 
         new TransferPage().open().moveToTransferAgainOption()
                 .repeatTransfer(accountBeforeTransferForSender.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,accountBeforeTransferForSender.getId(),accountBeforeTransferForReceiver.getId()));
+                .checkAlertMessageAndAcceptSoftly(softly, BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,accountBeforeTransferForSender.getId(),accountBeforeTransferForReceiver.getId()));
 
         AccountResponse accountAfterTransferForSender = sender.getAccount(accountBeforeTransferForSender.getId());
 

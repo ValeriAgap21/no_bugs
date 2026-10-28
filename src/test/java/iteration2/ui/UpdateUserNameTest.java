@@ -25,15 +25,15 @@ public class UpdateUserNameTest extends BaseUiTest {
                 .generate(UpdateProfileRequest.class)
                 .getName();
 
-       new EditProfilePage().open().checkHeader()
+       new EditProfilePage().open().waitForProfileRequests().checkHeader()
                .editName(name)
-               .checkAlertMessageAndAccept(BankAlert.NAME_UPDATED_SUCCESSFULLY.getMessage())
-               .goToTheDashboardPage().checkWelcomeText(name);
+              .checkAlertMessageAndAccept(BankAlert.NAME_UPDATED_SUCCESSFULLY.getMessage())
+              .goToTheDashboardPage().checkWelcomeText(name);
 
-        ProfileResponse profileAfterUpdate = userSteps.getProfile();
+          ProfileResponse profileAfterUpdate = userSteps.getProfile();
 
-        assertThat(profileAfterUpdate.getName())
-                .isEqualTo(name);
+         assertThat(profileAfterUpdate.getName())
+                 .isEqualTo(name);
 
     }
 
@@ -62,7 +62,7 @@ public class UpdateUserNameTest extends BaseUiTest {
 
         String name = RandomData.getInvalidName();
 
-        new EditProfilePage().open().checkHeader()
+        new EditProfilePage().open().waitForProfileRequests().checkHeader()
                 .editName(name)
                 .checkAlertMessageAndAccept(BankAlert.NAME_MUST_CONTAIN_TWO_WORDS_WITH_LETTER_ONLY.getMessage());
 
