@@ -1,7 +1,10 @@
 package iteration1.api;
 
+import api.dao.AccountDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
+import api.requests.steps.DataBaseSteps;
 import org.junit.jupiter.api.Test;
 import api.requests.steps.AccountSteps;
 import api.requests.steps.AdminSteps;
@@ -23,5 +26,9 @@ public class CreateAccountTest extends BaseTest {
 
         softly.assertThat(actualAccount.getBalance())
                 .isEqualTo(createdAccount.getBalance());
+
+       AccountDao accountDao = DataBaseSteps.getAccountByAccountNumber(createdAccount.getAccountNumber());
+
+        DaoAndModelAssertions.assertThat(createdAccount, accountDao).match();
     }
 }

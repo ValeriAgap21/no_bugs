@@ -1,9 +1,12 @@
 package iteration2;
 
+import api.dao.UserDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.ProfileResponse;
 import api.models.UpdateProfileRequest;
+import api.requests.steps.DataBaseSteps;
 import iteration1.api.BaseTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +34,11 @@ public class UpdateUserNameTest extends BaseTest {
 
         softly.assertThat(profileResponse.getName())
                 .isNull();
+
+        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+
+        softly.assertThat(userDaoAfterUpdate.getName())
+                .isNull();
     }
 
     @Test
@@ -46,6 +54,13 @@ public class UpdateUserNameTest extends BaseTest {
         ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
         profileNameChangedTo(softly, profileAfterUpdate, name);
+
+        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+
+        softly.assertThat(userDaoAfterUpdate.getName())
+                .isEqualTo(name);
+
+        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
 
     }
 
@@ -72,11 +87,20 @@ public class UpdateUserNameTest extends BaseTest {
 
         ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
+        UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+
         ProfileSteps.tryUpdateProfileNameWithInvalidData(userRequest,name, error);
 
         ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
         profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
+
+        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+
+        softly.assertThat(userDaoAfterUpdate.getName())
+                .isEqualTo(userDaoBeforeUpdate.getName());
+
+        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
 
     }
 
@@ -86,6 +110,8 @@ public class UpdateUserNameTest extends BaseTest {
         CreateUserRequest userRequest = AdminSteps.createUser();
 
         ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
+
+        UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
         new CrudRequester(
                 RequestSpecs.authAsUser(
@@ -99,6 +125,13 @@ public class UpdateUserNameTest extends BaseTest {
 
         profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
+        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+
+        softly.assertThat(userDaoAfterUpdate.getName())
+                .isEqualTo(userDaoBeforeUpdate.getName());
+
+        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+
     }
 
     @Test
@@ -107,6 +140,8 @@ public class UpdateUserNameTest extends BaseTest {
         CreateUserRequest userRequest = AdminSteps.createUser();
 
         ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
+
+        UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
         UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
                 .name(null)
@@ -123,6 +158,13 @@ public class UpdateUserNameTest extends BaseTest {
         ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
         profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
+
+        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+
+        softly.assertThat(userDaoAfterUpdate.getName())
+                .isEqualTo(userDaoBeforeUpdate.getName());
+
+        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
 
     }
 }

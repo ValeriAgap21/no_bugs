@@ -8,6 +8,7 @@ import api.models.BaseModel;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.HttpRequest;
 import api.requests.skelethon.interfaces.CrudEndpointInterface;
+import io.restassured.response.Response;
 
 import static io.restassured.RestAssured.given;
 
