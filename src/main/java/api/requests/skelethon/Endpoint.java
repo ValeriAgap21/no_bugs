@@ -53,6 +53,11 @@ public enum Endpoint {
             "/customer/profile",
             UpdateProfileRequest.class,
             ProfileResponse.class
+    ),
+    TRANSFER_WITH_FRAUD_CHECK(
+            "/accounts/transfer-with-fraud-check",
+            TransferRequest.class,
+            TransferResponse.class
     );
 
     private final String url;

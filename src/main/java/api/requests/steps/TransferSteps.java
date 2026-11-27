@@ -23,15 +23,15 @@ public class TransferSteps {
     }
 
     public static void makeInvalidTransfer(CreateUserRequest userRequest, Integer senderAccountId, Integer receiverAccountId, double amount, String error) {
-    TransferRequest transferRequest = TransferRequest.builder()
-            .senderAccountId(senderAccountId)
-            .receiverAccountId(receiverAccountId)
-            .amount(amount)
-            .build();
+        TransferRequest transferRequest = TransferRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(amount)
+                .build();
 
         new CrudRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-            Endpoint.TRANSFER,
+                Endpoint.TRANSFER,
                 ResponseSpecs.requestReturnsBadRequest(error))
-            .post(transferRequest);
-}
+                .post(transferRequest);
+    }
 }

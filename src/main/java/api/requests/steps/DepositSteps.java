@@ -2,6 +2,7 @@ package api.requests.steps;
 
 import api.models.CreateUserRequest;
 import api.models.DepositRequest;
+import api.models.DepositWithFraudCheckRequest;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
 import api.specs.RequestSpecs;

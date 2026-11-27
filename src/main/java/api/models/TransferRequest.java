@@ -13,4 +13,5 @@ public class TransferRequest extends BaseModel{
     private Integer senderAccountId;
     private Integer receiverAccountId;
     private double amount;
+    private String description;
 }

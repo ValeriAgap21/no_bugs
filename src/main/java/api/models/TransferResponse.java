@@ -14,4 +14,10 @@ public class TransferResponse extends BaseModel{
     private double amount;
     private Integer receiverAccountId;
     private Integer senderAccountId;
+    private double fraudRiskScore;
+    private String fraudReason;
+    private boolean requiresVerification;
+    private boolean requiresManualReview;
+    private String status;
+    private Long transactionId;
 }
