@@ -2,7 +2,6 @@ package common.storage;
 
 import api.models.CreateUserRequest;
 import api.requests.steps.UserSteps;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,6 +54,6 @@ public class SessionStorage {
     }
 
     public static void clear() {
-        INSTANCE.get().userStepsMap.clear();
+        INSTANCE.remove();
     }
 }
