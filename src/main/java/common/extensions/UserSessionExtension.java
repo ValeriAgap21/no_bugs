@@ -1,7 +1,10 @@
 package common.extensions;
 
+import api.generators.RandomData;
+import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.requests.steps.AdminSteps;
+import api.requests.steps.UserSteps;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -16,9 +19,11 @@ public class UserSessionExtension implements BeforeEachCallback, AfterEachCallba
     @Override
     public void beforeEach(ExtensionContext extensionContext) throws Exception {
         //Step 1: check that tests has annotation UserSession
-        UserSession annonantion = extensionContext.getRequiredTestMethod().getAnnotation(UserSession.class);
-        if (annonantion != null) {
-            int userCount = annonantion.value();
+        UserSession annotation = extensionContext.getRequiredTestMethod().getAnnotation(UserSession.class);
+        if (annotation != null) {
+            int userCount = annotation.value();
+            int accountCount = annotation.accounts();
+            int authAsUser = annotation.auth();
 
             SessionStorage.clear();
 
@@ -31,7 +36,23 @@ public class UserSessionExtension implements BeforeEachCallback, AfterEachCallba
 
             SessionStorage.addUsers(users);
 
-            int authAsUser = annonantion.auth();
+            for (int i = 1; i <= userCount; i++) {
+
+                UserSteps userSteps = SessionStorage.getSteps(i);
+
+                for (int j = 0; j < accountCount; j++) {
+
+                    AccountResponse account = userSteps.createAccount();
+
+                    if (annotation.deposit() && i == authAsUser) {
+                        double deposit = RandomData.getValidDepositAmount();
+                        userSteps.makeDeposit(account.getId(), deposit);
+                        account = userSteps.getAccount(account.getId());
+                    }
+
+                    SessionStorage.addAccount(i, account);
+                }
+            }
 
             BasePage.authAsUser(SessionStorage.getUser(authAsUser));
         }

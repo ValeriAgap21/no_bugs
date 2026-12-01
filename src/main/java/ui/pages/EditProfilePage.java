@@ -1,8 +1,10 @@
 package ui.pages;
 
+import api.requests.steps.ProfileSteps;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import common.storage.SessionStorage;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -37,6 +39,20 @@ public class EditProfilePage extends BasePage<EditProfilePage>{
     public UserDashboard goToTheDashboardPage() {
         home.click();
         return new UserDashboard();
+    }
+
+    public EditProfilePage checkProfileNameOnApiLevel(String expectedName) {
+
+        ProfileSteps.checkProfileName(
+                SessionStorage.getSteps(),
+                expectedName
+        );
+
+        return this;
+    }
+
+    public EditProfilePage checkProfileNameIsNullOnApiLevel() {
+        return checkProfileNameOnApiLevel(null);
     }
 
 }
