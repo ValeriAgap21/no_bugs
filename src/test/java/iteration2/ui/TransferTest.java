@@ -28,9 +28,9 @@ public class TransferTest extends BaseUiTest {
 
         new TransferPage().open().checkTransferOptions()
                 .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()));
-
-        new TransferPage().open().moveToTransferAgainOption()
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()))
+                .reloadTransferPage()
+                .moveToTransferAgainOption()
                 .repeatTransfer(SessionStorage.getAccount(1).getId(), amount)
                 .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,SessionStorage.getAccount(1).getId(),SessionStorage.getAccount(2).getId()))
                 .checkBalancesChangedOnApiLevel(amount * 2);
@@ -55,9 +55,9 @@ public class TransferTest extends BaseUiTest {
 
         new TransferPage().open().checkTransferOptions()
                 .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()));
-
-        new TransferPage().open().moveToTransferAgainOption()
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()))
+                .reloadTransferPage()
+                .moveToTransferAgainOption()
                 .tryToRepeatTransferWithoutConfirmation(SessionStorage.getAccount(1).getId(), amount)
                 .checkBalancesChangedOnApiLevel(amount);
     }

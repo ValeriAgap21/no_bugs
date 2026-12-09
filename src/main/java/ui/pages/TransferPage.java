@@ -136,4 +136,8 @@ public class TransferPage extends BasePage<TransferPage>{
 
         return this;
     }
+
+    public TransferPage reloadTransferPage() {
+        return open();
+    }
 }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import ui.pages.BasePage;
-
+import static common.utils.RepeatUtils.repeat;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -29,29 +29,25 @@ public class UserSessionExtension implements BeforeEachCallback, AfterEachCallba
 
             List<CreateUserRequest> users = new LinkedList<>();
 
-            for (int i = 0; i < userCount; i++) {
-                CreateUserRequest user = AdminSteps.createUser();
-                users.add(user);
-            }
+            repeat(userCount, () -> users.add(AdminSteps.createUser()));
 
             SessionStorage.addUsers(users);
 
             for (int i = 1; i <= userCount; i++) {
+                int userIndex = i;
+                UserSteps userSteps = SessionStorage.getSteps(userIndex);
 
-                UserSteps userSteps = SessionStorage.getSteps(i);
-
-                for (int j = 0; j < accountCount; j++) {
-
+                repeat(accountCount, () -> {
                     AccountResponse account = userSteps.createAccount();
 
-                    if (annotation.deposit() && i == authAsUser) {
+                    if (annotation.deposit() && userIndex == authAsUser) {
                         double deposit = RandomData.getValidDepositAmount();
                         userSteps.makeDeposit(account.getId(), deposit);
                         account = userSteps.getAccount(account.getId());
                     }
+                    SessionStorage.addAccount(userIndex, account);
+                });
 
-                    SessionStorage.addAccount(i, account);
-                }
             }
 
             BasePage.authAsUser(SessionStorage.getUser(authAsUser));
