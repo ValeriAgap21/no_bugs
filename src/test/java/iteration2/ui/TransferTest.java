@@ -1,232 +1,86 @@
 package iteration2.ui;
 
 import api.generators.RandomData;
-import api.models.AccountResponse;
-import api.models.CreateUserRequest;
+import common.annotations.UserSession;
+import common.storage.SessionStorage;
 import iteration1.ui.BaseUiTest;
 import org.junit.jupiter.api.Test;
-import api.requests.steps.AccountSteps;
-import api.requests.steps.AdminSteps;
-import api.requests.steps.DepositSteps;
 import ui.pages.BankAlert;
 import ui.pages.TransferPage;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public class TransferTest extends BaseUiTest {
 
     @Test
+    @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanMakeTransferWithValidAmountToAnotherAccountTest() {
-        double deposit = RandomData.getValidDepositAmount();
-        double amount = RandomData.getValidTransferAmount(deposit);
-
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
-
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
-
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
-
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
-
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
-
-        authAsUser(sender);
+        double amount = RandomData.getValidTransferAmount(SessionStorage.getAccount(1).getBalance());
 
         new TransferPage().open().checkTransferOptions()
-                .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                        .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, accountBeforeTransferForReceiver.getId()));
-
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
-
-        softly.assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(accountBeforeTransferForSender.getBalance() - amount);
-
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
-
-        softly.assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance() + amount);
-
-
+                .makeTransfer(amount)
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()))
+                .checkBalancesChangedOnApiLevel(amount);
     }
 
     @Test
+    @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanRepeatTransferOperationFromHistoryTest() {
-        double deposit = RandomData.getValidDepositAmount();
-        double amount = RandomData.getValidTransferAmount(deposit);
-
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
-
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
-
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
-
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
-
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
-
-        authAsUser(sender);
+        double amount = RandomData.getValidTransferAmount((SessionStorage.getAccount(1).getBalance()) / 2);
 
         new TransferPage().open().checkTransferOptions()
-                .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, accountBeforeTransferForReceiver.getId()));
-
-        new TransferPage().open().moveToTransferAgainOption()
-                .repeatTransfer(accountBeforeTransferForSender.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,accountBeforeTransferForSender.getId(),accountBeforeTransferForReceiver.getId()));
-
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
-
-        softly.assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(accountBeforeTransferForSender.getBalance() - amount * 2);
-
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
-
-        softly.assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance() + amount * 2);
-
+                .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()))
+                .reloadTransferPage()
+                .moveToTransferAgainOption()
+                .repeatTransfer(SessionStorage.getAccount(1).getId(), amount)
+                .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,SessionStorage.getAccount(1).getId(),SessionStorage.getAccount(2).getId()))
+                .checkBalancesChangedOnApiLevel(amount * 2);
     }
 
     @Test
+    @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanNotMakeTransferWithoutConfirmationTest() {
-        double deposit = RandomData.getValidDepositAmount();
-        double amount = RandomData.getValidTransferAmount(deposit);
-
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
-
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
-
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
-
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
-
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
-
-        authAsUser(sender);
+        double amount = RandomData.getValidTransferAmount(SessionStorage.getAccount(1).getBalance());
 
         new TransferPage().open().checkTransferOptions()
-                .tryToMakeTransferWithoutConfirmation(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage());
-
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
-
-        assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(accountBeforeTransferForSender.getBalance());
-
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
-
-        assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance());
-
+                .tryToMakeTransferWithoutConfirmation(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
+                .checkAlertMessageAndAccept(BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage())
+                .checkBalancesUnchangedOnApiLevel();
     }
 
     @Test
+    @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanNotRepeatTransferOperationFromHistoryWithoutConfirmationTest() {
-        double deposit = RandomData.getValidDepositAmount();
-        double amount = RandomData.getValidTransferAmount(deposit);
-
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
-
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
-
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
-
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
-
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
-
-        authAsUser(sender);
+        double amount = RandomData.getValidTransferAmount(
+                SessionStorage.getAccount(1).getBalance() / 2);
 
         new TransferPage().open().checkTransferOptions()
-                .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, accountBeforeTransferForReceiver.getId()));
-
-        new TransferPage().open().moveToTransferAgainOption()
-                .tryToRepeatTransferWithoutConfirmation(accountBeforeTransferForSender.getId(), amount);
-
+                .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
+                .checkAlertMessageAndAccept(BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(amount, SessionStorage.getAccount(2).getId()))
+                .reloadTransferPage()
+                .moveToTransferAgainOption()
+                .tryToRepeatTransferWithoutConfirmation(SessionStorage.getAccount(1).getId(), amount)
+                .checkBalancesChangedOnApiLevel(amount);
     }
 
     @Test
+    @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanNotMakeTransferMoreAvailableBalanceTest() {
-        double deposit = RandomData.getValidDepositAmount();
         double amount = RandomData.getDepositAmountAboveLimit();
 
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
-
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
-
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
-
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
-
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
-
-        authAsUser(sender);
-
         new TransferPage().open().checkTransferOptions()
-                .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.INVALID_TRANSFER.getMessage());
-
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
-
-        assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(accountBeforeTransferForSender.getBalance());
-
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
-
-        assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance());
-
+                .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
+                .checkAlertMessageAndAccept(BankAlert.INVALID_TRANSFER.getMessage())
+                .checkBalancesUnchangedOnApiLevel();
     }
 
     @Test
+    @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanNotMakeTransferWithEmptyRequiredFieldTest() {
-        double deposit = RandomData.getValidDepositAmount();
-
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
-
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
-
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
-
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
-
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
-
-        authAsUser(sender);
 
         new TransferPage().open().checkTransferOptions()
-                .makeTransfer(accountBeforeTransferForSender.getId(), accountBeforeTransferForReceiver.getId())
-                .checkAlertMessageAndAccept(BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage());
-
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
-
-        assertThat(accountAfterTransferForSender.getBalance())
-                .isEqualTo(accountBeforeTransferForSender.getBalance());
-
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
-
-        assertThat(accountAfterTransferForReceiver.getBalance())
-                .isEqualTo(accountBeforeTransferForReceiver.getBalance());
-
-
+                .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId())
+                .checkAlertMessageAndAccept(BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage())
+                .checkBalancesUnchangedOnApiLevel();
     }
 
 }
