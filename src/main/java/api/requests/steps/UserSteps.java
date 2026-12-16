@@ -6,6 +6,7 @@ import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.skelethon.requesters.ValidatedCrudRequester;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
+import common.helpers.StepLogger;
 
 import java.util.List;
 
@@ -77,5 +78,45 @@ public class UserSteps {
                 ResponseSpecs.requestReturnsOK())
                 .post(transferRequest);
     }
+    public TransferResponse transferWithFraudCheck(
+            Integer senderAccountId,
+            Integer receiverAccountId,
+            double amount) {
 
+        return StepLogger.log(
+                "Transfer " + amount + " from account " +
+                        senderAccountId + " to account " + receiverAccountId,
+                () -> {
+                    TransferRequest request = TransferRequest.builder()
+                            .senderAccountId(senderAccountId)
+                            .receiverAccountId(receiverAccountId)
+                            .amount(amount)
+                            .description("Test transfer with fraud check")
+                            .build();
+
+                    return new ValidatedCrudRequester<TransferResponse>(
+                            RequestSpecs.authAsUser(username, password),
+                            Endpoint.TRANSFER_WITH_FRAUD_CHECK,
+                            ResponseSpecs.requestReturnsOK())
+                            .post(request);
+                }
+        );
+    }
+
+    public void makeDepositWithFraudCheck(
+            Integer accountId,
+            Double amount) {
+
+        DepositWithFraudCheckRequest depositRequest =
+                DepositWithFraudCheckRequest.builder()
+                        .accountId(accountId)
+                        .amount(amount)
+                        .build();
+
+        new CrudRequester(
+                RequestSpecs.authAsUser(username, password),
+                Endpoint.DEPOSIT,
+                ResponseSpecs.requestReturnsOK())
+                .post(depositRequest);
+    }
 }

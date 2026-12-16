@@ -50,7 +50,9 @@ public class UserSessionExtension implements BeforeEachCallback, AfterEachCallba
 
             }
 
+            if (authAsUser > 0) {
             BasePage.authAsUser(SessionStorage.getUser(authAsUser));
+            }
         }
     }
 
