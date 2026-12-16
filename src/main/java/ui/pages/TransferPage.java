@@ -3,6 +3,7 @@ package ui.pages;
 import api.requests.steps.AccountSteps;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
+import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import common.storage.SessionStorage;
 
@@ -76,6 +77,7 @@ public class TransferPage extends BasePage<TransferPage>{
         modalWindow.shouldBe(Condition.visible);
         repeatTransfer.shouldBe(Condition.visible);
         accountForm.selectOptionByValue(String.valueOf(senderAccountId));
+        Selenide.sleep(4000);
         confirmationCheckbox.click();
         sendTransfer.click();
 

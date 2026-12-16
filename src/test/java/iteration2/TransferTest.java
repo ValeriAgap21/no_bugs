@@ -120,7 +120,7 @@ public class TransferTest extends BaseTest {
         AccountResponse account1AfterTransfer = AccountSteps.getAccounts(userRequest, userAccount1.getId());
         AccountResponse account2AfterTransfer = AccountSteps.getAccounts(userRequest, userAccount2.getId());
 
-        accountBalanceIncreasedBy(softly, account1BeforeTransfer, account1AfterTransfer, amount);
+        accountBalanceDecreasedBy(softly, account1BeforeTransfer, account1AfterTransfer, amount);
 
         accountBalanceIncreasedBy(softly, account2BeforeTransfer, account2AfterTransfer, amount);
 

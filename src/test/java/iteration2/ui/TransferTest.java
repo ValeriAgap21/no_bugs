@@ -7,7 +7,7 @@ import iteration1.ui.BaseUiTest;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.TransferPage;
-
+import org.assertj.core.api.SoftAssertions;
 public class TransferTest extends BaseUiTest {
 
     @Test
@@ -24,7 +24,10 @@ public class TransferTest extends BaseUiTest {
     @Test
     @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
     public void userCanRepeatTransferOperationFromHistoryTest() {
-        double amount = RandomData.getValidTransferAmount((SessionStorage.getAccount(1).getBalance()) / 2);
+        double amount = RandomData.getValidTransferAmount(
+                SessionStorage.getAccount(1).getBalance() / 2);
+
+        SoftAssertions softly = new SoftAssertions();
 
         new TransferPage().open().checkTransferOptions()
                 .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
@@ -32,8 +35,10 @@ public class TransferTest extends BaseUiTest {
                 .reloadTransferPage()
                 .moveToTransferAgainOption()
                 .repeatTransfer(SessionStorage.getAccount(1).getId(), amount)
-                .checkAlertMessageAndAccept(BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount,SessionStorage.getAccount(1).getId(),SessionStorage.getAccount(2).getId()))
+                .checkAlertMessageAndAcceptSoftly(softly, BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(amount, SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId()))
                 .checkBalancesChangedOnApiLevel(amount * 2);
+
+        softly.assertAll();
     }
 
     @Test
