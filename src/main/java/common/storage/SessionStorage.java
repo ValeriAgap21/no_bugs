@@ -3,14 +3,25 @@ package common.storage;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.requests.steps.UserSteps;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class SessionStorage {
-    private static final SessionStorage INSTANCE = new SessionStorage();
+
+     /* Thread Local - способ сделать SessionStorage потокобезопасным
+
+    Каждый поток обращаясь к INSTANCE.get() получают свою КОПИЮ
+
+    Map<Thread, SessionStorage>
+
+    Тест1 : создал юзеров, положил в SessionStorage (СВОЯ КОПИЯ1), работает с ними
+    Тест2 : создал юзеров, положил в SessionStorage (СВОЯ КОПИЯ2), работает с ними
+    Тест3 : создал юзеров, положил в SessionStorage (СВОЯ КОПИЯ3), работает с ними
+     */
+
+    private static final ThreadLocal<SessionStorage> INSTANCE = ThreadLocal.withInitial(SessionStorage::new);
 
     private final LinkedHashMap<CreateUserRequest, UserSteps> userStepsMap = new LinkedHashMap<>();
 
@@ -20,12 +31,12 @@ public class SessionStorage {
 
     public static void addUsers(List<CreateUserRequest> users) {
         for (CreateUserRequest user: users) {
-            INSTANCE.userStepsMap.put(user, new UserSteps(user.getUsername(), user.getPassword()));
+            INSTANCE.get().userStepsMap.put(user, new UserSteps(user.getUsername(), user.getPassword()));
         }
     }
 
     public static void addAccount(int userNumber, AccountResponse account) {
-        INSTANCE.userAccountsMap.computeIfAbsent(userNumber, key -> new ArrayList<>()).add(account);
+        INSTANCE.get().userAccountsMap.computeIfAbsent(userNumber, key -> new ArrayList<>()).add(account);
     }
 
     /*
@@ -34,7 +45,7 @@ public class SessionStorage {
     возвращаем объект CreateUserRequest, соотвествующий указанному порядковому номеру
      */
     public static CreateUserRequest getUser(int number) {
-        return new ArrayList<>(INSTANCE.userStepsMap.keySet()).get(number - 1);
+        return new ArrayList<>(INSTANCE.get().userStepsMap.keySet()).get(number - 1);
     }
 
     public static CreateUserRequest getUser() {
@@ -42,7 +53,7 @@ public class SessionStorage {
     }
 
     public static UserSteps getSteps(int number) {
-        return new ArrayList<>(INSTANCE.userStepsMap.values()).get(number - 1);
+        return new ArrayList<>(INSTANCE.get().userStepsMap.values()).get(number - 1);
     }
 
     public static UserSteps getSteps() {
@@ -50,7 +61,7 @@ public class SessionStorage {
     }
 
     public static AccountResponse getAccount(int userNumber, int accountNumber) {
-        return INSTANCE.userAccountsMap.get(userNumber).get(accountNumber - 1);
+        return INSTANCE.get().userAccountsMap.get(userNumber).get(accountNumber - 1);
     }
 
     public static AccountResponse getAccount() {
@@ -62,7 +73,6 @@ public class SessionStorage {
     }
 
     public static void clear() {
-        INSTANCE.userStepsMap.clear();
-        INSTANCE.userAccountsMap.clear();
+        INSTANCE.remove();
     }
 }
