@@ -1,9 +1,11 @@
 package ui.pages;
 
+import api.requests.steps.AccountSteps;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import common.storage.SessionStorage;
 
 import java.util.Locale;
 
@@ -94,5 +96,50 @@ public class TransferPage extends BasePage<TransferPage>{
         confirmationCheckbox.shouldNotBe(Condition.checked);
         sendTransfer.shouldBe(Condition.disabled);
         return this;
+    }
+
+    public TransferPage makeTransfer(double amount) {
+        return makeTransfer(
+                SessionStorage.getAccount(1).getId(),
+                SessionStorage.getAccount(2).getId(),
+                amount
+        );
+    }
+
+
+    public TransferPage checkBalancesChangedOnApiLevel(double amount) {
+
+        AccountSteps.checkBalanceDecreasedBy(
+                SessionStorage.getSteps(1),
+                SessionStorage.getAccount(1),
+                amount
+        );
+
+        AccountSteps.checkBalanceIncreasedBy(
+                SessionStorage.getSteps(2),
+                SessionStorage.getAccount(2),
+                amount
+        );
+
+        return this;
+    }
+
+    public TransferPage checkBalancesUnchangedOnApiLevel() {
+
+        AccountSteps.checkBalanceUnchanged(
+                SessionStorage.getSteps(1),
+                SessionStorage.getAccount(1)
+        );
+
+        AccountSteps.checkBalanceUnchanged(
+                SessionStorage.getSteps(2),
+                SessionStorage.getAccount(2)
+        );
+
+        return this;
+    }
+
+    public TransferPage reloadTransferPage() {
+        return open();
     }
 }

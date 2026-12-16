@@ -1,8 +1,10 @@
 package ui.pages;
 
+import api.requests.steps.AccountSteps;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import common.storage.SessionStorage;
 import lombok.Getter;
 
 import static com.codeborne.selenide.Selenide.$;
@@ -35,6 +37,35 @@ public class DepositMoneyPage extends BasePage<DepositMoneyPage>{
     public DepositMoneyPage makeDeposit(Integer accountId) {
         accountField.selectOptionByValue(String.valueOf(accountId));
         depositButton.click();
+        return this;
+    }
+
+    public DepositMoneyPage makeDeposit(double amount) {
+        return makeDeposit(SessionStorage.getAccount().getId(), amount);
+    }
+
+    public DepositMoneyPage makeDepositWithEmptyAmount() {
+        return makeDeposit(SessionStorage.getAccount().getId());
+    }
+
+    public DepositMoneyPage checkBalanceIncreasedByOnApiLevel(double amount) {
+
+        AccountSteps.checkBalanceIncreasedBy(
+                SessionStorage.getSteps(),
+                SessionStorage.getAccount(),
+                amount
+        );
+
+        return this;
+    }
+
+    public DepositMoneyPage checkBalanceUnchangedOnApiLevel() {
+
+        AccountSteps.checkBalanceUnchanged(
+                SessionStorage.getSteps(),
+                SessionStorage.getAccount()
+        );
+
         return this;
     }
 }
