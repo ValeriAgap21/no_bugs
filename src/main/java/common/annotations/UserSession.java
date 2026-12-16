@@ -9,5 +9,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface UserSession {
     int value() default 1;
-    int auth() default 0;
+    int auth() default 1;
+    int accounts() default 0;
+    boolean deposit() default false;
 }
