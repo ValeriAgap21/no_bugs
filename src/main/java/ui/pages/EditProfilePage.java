@@ -1,5 +1,6 @@
 package ui.pages;
 
+import api.requests.steps.ProfileSteps;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
@@ -8,6 +9,7 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
+import common.storage.SessionStorage;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -29,10 +31,8 @@ public class EditProfilePage extends BasePage<EditProfilePage>{
     }
 
     public EditProfilePage editName(String name) {
-
         nameField.setValue(name);
         saveChangesButton.click();
-
         return this;
     }
 
@@ -64,4 +64,19 @@ public class EditProfilePage extends BasePage<EditProfilePage>{
 
         return this;
     }
+
+    public EditProfilePage checkProfileNameOnApiLevel(String expectedName) {
+
+        ProfileSteps.checkProfileName(
+                SessionStorage.getSteps(),
+                expectedName
+        );
+
+        return this;
+    }
+
+    public EditProfilePage checkProfileNameIsNullOnApiLevel() {
+        return checkProfileNameOnApiLevel(null);
+    }
+
 }
