@@ -9,10 +9,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class TransactionResponse extends BaseModel{
-    private Integer id;
-    private Double amount;
-    private String type;
-    private String timestamp;
-    private Integer relatedAccountId;
+public class TransactionResponse extends BaseModel {
+  private Integer id;
+  private Double amount;
+  private String type;
+  private String timestamp;
+  private Integer relatedAccountId;
 }

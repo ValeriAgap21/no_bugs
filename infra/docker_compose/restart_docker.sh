@@ -31,4 +31,4 @@ for image in $images; do
 done
 
 echo ">>> Запуск Docker Compose"
-docker compose -p "$PROJECT_NAME" -f "$COMPOSE_FILE" up
+docker compose -p "$PROJECT_NAME" -f "$COMPOSE_FILE" up -d

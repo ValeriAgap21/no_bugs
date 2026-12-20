@@ -1,4 +1,3 @@
-
 package api.dao.comparison;
 
 import java.lang.reflect.Field;
@@ -7,66 +6,60 @@ import java.util.Map;
 
 public class DaoComparator {
 
-    private final DaoComparisonConfigLoader configLoader;
+  private final DaoComparisonConfigLoader configLoader;
 
-    public DaoComparator() {
-        this.configLoader = new DaoComparisonConfigLoader("dao-comparison.properties");
+  public DaoComparator() {
+    this.configLoader = new DaoComparisonConfigLoader("dao-comparison.properties");
+  }
+
+  public void compare(Object apiResponse, Object dao) {
+    DaoComparisonConfigLoader.DaoComparisonRule rule =
+        configLoader.getRuleFor(apiResponse.getClass());
+
+    if (rule == null) {
+      throw new RuntimeException(
+          "No comparison rule found for " + apiResponse.getClass().getSimpleName());
     }
 
-    public void compare(Object apiResponse, Object dao) {
-        DaoComparisonConfigLoader.DaoComparisonRule rule =
-                configLoader.getRuleFor(apiResponse.getClass());
+    Map<String, String> fieldMappings = rule.getFieldMappings();
 
-        if (rule == null) {
-            throw new RuntimeException(
-                    "No comparison rule found for "
-                            + apiResponse.getClass().getSimpleName()
-            );
-        }
+    for (Map.Entry<String, String> mapping : fieldMappings.entrySet()) {
+      String apiFieldName = mapping.getKey();
+      String daoFieldName = mapping.getValue();
 
-        Map<String, String> fieldMappings = rule.getFieldMappings();
+      Object apiValue = getFieldValue(apiResponse, apiFieldName);
+      Object daoValue = getFieldValue(dao, daoFieldName);
 
-        for (Map.Entry<String, String> mapping : fieldMappings.entrySet()) {
-            String apiFieldName = mapping.getKey();
-            String daoFieldName = mapping.getValue();
-
-            Object apiValue = getFieldValue(apiResponse, apiFieldName);
-            Object daoValue = getFieldValue(dao, daoFieldName);
-
-            if (!Objects.equals(apiValue, daoValue)) {
-                throw new AssertionError(String.format(
-                        "Field mismatch for %s: API=%s, DAO=%s",
-                        apiFieldName, apiValue, daoValue
-                ));
-            }
-        }
+      if (!Objects.equals(apiValue, daoValue)) {
+        throw new AssertionError(
+            String.format(
+                "Field mismatch for %s: API=%s, DAO=%s", apiFieldName, apiValue, daoValue));
+      }
     }
+  }
 
-    private Object getFieldValue(Object obj, String fieldName) {
-        try {
-            Field field = obj.getClass().getDeclaredField(fieldName);
-            field.setAccessible(true);
-            return field.get(obj);
-        } catch (NoSuchFieldException | IllegalAccessException e) {
-            throw new RuntimeException(
-                    "Failed to get field value: " + fieldName, e
-            );
-        }
+  private Object getFieldValue(Object obj, String fieldName) {
+    try {
+      Field field = obj.getClass().getDeclaredField(fieldName);
+      field.setAccessible(true);
+      return field.get(obj);
+    } catch (NoSuchFieldException | IllegalAccessException e) {
+      throw new RuntimeException("Failed to get field value: " + fieldName, e);
     }
+  }
 
-    private static class Objects {
+  private static class Objects {
 
-        public static boolean equals(Object a, Object b) {
-            if (a == null || b == null) {
-                return a == b;
-            }
+    public static boolean equals(Object a, Object b) {
+      if (a == null || b == null) {
+        return a == b;
+      }
 
-            if (a instanceof Number && b instanceof Number) {
-                return new BigDecimal(a.toString())
-                        .compareTo(new BigDecimal(b.toString())) == 0;
-            }
+      if (a instanceof Number && b instanceof Number) {
+        return new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString())) == 0;
+      }
 
-            return a.equals(b);
-        }
+      return a.equals(b);
     }
+  }
 }

@@ -8,8 +8,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface UserSession {
-    int value() default 1;
-    int auth() default 1;
-    int accounts() default 0;
-    boolean deposit() default false;
+  int value() default 1;
+
+  int auth() default 1;
+
+  int accounts() default 0;
+
+  boolean deposit() default false;
 }

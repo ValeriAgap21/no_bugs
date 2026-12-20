@@ -1,218 +1,233 @@
 package iteration2.api;
 
+import static api.models.comparison.AccountAssertions.accountBalanceIncreasedBy;
+import static api.models.comparison.AccountAssertions.accountBalanceUnchanged;
+
 import api.dao.AccountDao;
 import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomData;
-import api.requests.steps.DataBaseSteps;
-import common.annotations.APIVersion;
-import iteration1.api.BaseTest;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.models.DepositRequest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.AccountSteps;
 import api.requests.steps.AdminSteps;
+import api.requests.steps.DataBaseSteps;
 import api.requests.steps.DepositSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
+import common.annotations.APIVersion;
+import iteration1.api.BaseTest;
 import java.util.stream.Stream;
-
-import static api.models.comparison.AccountAssertions.accountBalanceIncreasedBy;
-import static api.models.comparison.AccountAssertions.accountBalanceUnchanged;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 public class DepositTest extends BaseTest {
-    public static Stream<Arguments> amountForDepositValidData() {
-        return Stream.of(
-                // amount field validation
-                Arguments.of(0.01),
-                Arguments.of(4999.99),
-                Arguments.of(5000));
-    }
+  public static Stream<Arguments> amountForDepositValidData() {
+    return Stream.of(
+        // amount field validation
+        Arguments.of(0.01), Arguments.of(4999.99), Arguments.of(5000));
+  }
 
-    @MethodSource("amountForDepositValidData")
-    @ParameterizedTest
-    public void userCanMakeDepositWithValidAmountTest(double balance) {
-        CreateUserRequest userRequest = AdminSteps.createUser();
+  @MethodSource("amountForDepositValidData")
+  @ParameterizedTest
+  public void userCanMakeDepositWithValidAmountTest(double balance) {
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-        AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
+    AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
 
-        AccountDao accountDaoBeforeDeposit = DataBaseSteps.getAccountByAccountNumber(accountBeforeDeposit.getAccountNumber());
+    AccountDao accountDaoBeforeDeposit =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDeposit.getAccountNumber());
 
-        DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
+    DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
 
-        DepositSteps.makeDeposit(userRequest, accountBeforeDeposit.getId(), balance);
+    DepositSteps.makeDeposit(userRequest, accountBeforeDeposit.getId(), balance);
 
-        AccountResponse accountAfterDeposit = AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
+    AccountResponse accountAfterDeposit =
+        AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
 
-        accountBalanceIncreasedBy(softly, accountBeforeDeposit, accountAfterDeposit, balance);
+    accountBalanceIncreasedBy(softly, accountBeforeDeposit, accountAfterDeposit, balance);
 
-        AccountDao accountDaoAfterDeposit = DataBaseSteps.getAccountByAccountNumber(accountAfterDeposit.getAccountNumber());
+    AccountDao accountDaoAfterDeposit =
+        DataBaseSteps.getAccountByAccountNumber(accountAfterDeposit.getAccountNumber());
 
-        accountBalanceIncreasedBy(softly, accountDaoBeforeDeposit, accountDaoAfterDeposit, balance);
+    accountBalanceIncreasedBy(softly, accountDaoBeforeDeposit, accountDaoAfterDeposit, balance);
 
-        DaoAndModelAssertions.assertThat(accountAfterDeposit, accountDaoAfterDeposit).match();
+    DaoAndModelAssertions.assertThat(accountAfterDeposit, accountDaoAfterDeposit).match();
+  }
 
-    }
+  public static Stream<Arguments> amountForDepositInvalidData() {
+    return Stream.of(
+        // amount field validation
+        Arguments.of(0, "Deposit amount must be at least 0.01"),
+        Arguments.of(-1, "Deposit amount must be at least 0.01"),
+        Arguments.of(5000.01, "Deposit amount cannot exceed 5000"));
+  }
 
+  public static Stream<Arguments> amountForDepositInvalidDataDBVersion() {
+    return Stream.of(
+        // amount field validation
+        Arguments.of(0, "Invalid account or amount"),
+        Arguments.of(-1, "Invalid account or amount"),
+        Arguments.of(5000.01, "Deposit amount exceeds the 5000 limit"));
+  }
 
-    public static Stream<Arguments> amountForDepositInvalidData() {
-        return Stream.of(
-                // amount field validation
-                Arguments.of(0, "Deposit amount must be at least 0.01"),
-                Arguments.of(-1, "Deposit amount must be at least 0.01"),
-                Arguments.of(5000.01, "Deposit amount cannot exceed 5000"));
-    }
+  @APIVersion("with_database_with_fix")
+  @MethodSource("amountForDepositInvalidDataDBVersion")
+  @ParameterizedTest
+  public void userCanNotMakeDepositWithInvalidAmountTest(double balance, String error) {
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-    public static Stream<Arguments> amountForDepositInvalidDataDBVersion() {
-        return Stream.of(
-                // amount field validation
-                Arguments.of(0, "Invalid account or amount"),
-                Arguments.of(-1, "Invalid account or amount"),
-                Arguments.of(5000.01, "Deposit amount exceeds the 5000 limit"));
-    }
+    AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
 
-    @APIVersion("with_database_with_fix")
-    @MethodSource("amountForDepositInvalidDataDBVersion")
-    @ParameterizedTest
-    public void userCanNotMakeDepositWithInvalidAmountTest(double balance, String error) {
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    AccountDao accountDaoBeforeDeposit =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDeposit.getAccountNumber());
 
-        AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
+    DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
 
-        AccountDao accountDaoBeforeDeposit = DataBaseSteps.getAccountByAccountNumber(accountBeforeDeposit.getAccountNumber());
+    DepositSteps.makeInvalidDeposit(userRequest, accountBeforeDeposit.getId(), balance, error);
 
-        DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
+    AccountResponse accountAfterDeposit =
+        AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
 
-        DepositSteps.makeInvalidDeposit(userRequest, accountBeforeDeposit.getId(), balance, error);
+    accountBalanceUnchanged(softly, accountBeforeDeposit, accountAfterDeposit);
 
-        AccountResponse accountAfterDeposit = AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
+    AccountDao accountDaoAfterDeposit =
+        DataBaseSteps.getAccountByAccountNumber(accountAfterDeposit.getAccountNumber());
 
-        accountBalanceUnchanged(softly, accountBeforeDeposit, accountAfterDeposit);
+    accountBalanceUnchanged(softly, accountDaoBeforeDeposit, accountDaoAfterDeposit);
 
-        AccountDao accountDaoAfterDeposit = DataBaseSteps.getAccountByAccountNumber(accountAfterDeposit.getAccountNumber());
+    DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoAfterDeposit).match();
+  }
 
-        accountBalanceUnchanged(softly, accountDaoBeforeDeposit, accountDaoAfterDeposit);
+  @Test
+  public void userCanNotMakeDepositWithNullAmountTest() {
 
-        DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoAfterDeposit).match();
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-    }
+    AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
 
+    AccountDao accountDaoBeforeDeposit =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDeposit.getAccountNumber());
 
-    @Test
-    public void userCanNotMakeDepositWithNullAmountTest() {
+    DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    DepositRequest depositRequest =
+        DepositRequest.builder().id(accountBeforeDeposit.getId()).balance(null).build();
 
-        AccountResponse accountBeforeDeposit = AccountSteps.createAccount(userRequest);
+    new CrudRequester(
+            RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
+            Endpoint.DEPOSIT,
+            ResponseSpecs.requestReturnsBadRequest())
+        .post(depositRequest);
 
-        AccountDao accountDaoBeforeDeposit = DataBaseSteps.getAccountByAccountNumber(accountBeforeDeposit.getAccountNumber());
+    AccountResponse accountAfterDeposit =
+        AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
 
-        DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
+    accountBalanceUnchanged(softly, accountBeforeDeposit, accountAfterDeposit);
 
-        DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountBeforeDeposit.getId())
-                .balance(null)
-                .build();
+    AccountDao accountDaoAfterDeposit =
+        DataBaseSteps.getAccountByAccountNumber(accountAfterDeposit.getAccountNumber());
 
-            new CrudRequester(
-                    RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                    Endpoint.DEPOSIT,
-                    ResponseSpecs.requestReturnsBadRequest())
-                    .post(depositRequest);
+    accountBalanceUnchanged(softly, accountDaoBeforeDeposit, accountDaoAfterDeposit);
 
-        AccountResponse accountAfterDeposit = AccountSteps.getAccounts(userRequest, accountBeforeDeposit.getId());
+    DaoAndModelAssertions.assertThat(accountAfterDeposit, accountDaoAfterDeposit).match();
+  }
 
-        accountBalanceUnchanged(softly, accountBeforeDeposit, accountAfterDeposit);
+  @Test
+  public void userCanNotMakeDepositToAnotherUsersAccountTest() {
 
-        AccountDao accountDaoAfterDeposit = DataBaseSteps.getAccountByAccountNumber(accountAfterDeposit.getAccountNumber());
+    CreateUserRequest userRequest1 = AdminSteps.createUser();
 
-        accountBalanceUnchanged(softly, accountDaoBeforeDeposit, accountDaoAfterDeposit);
+    CreateUserRequest userRequest2 = AdminSteps.createUser();
 
-        DaoAndModelAssertions.assertThat(accountAfterDeposit, accountDaoAfterDeposit).match();
-    }
+    AccountResponse accountBeforeDepositForUser1 = AccountSteps.createAccount(userRequest1);
 
-    @Test
-    public void userCanNotMakeDepositToAnotherUsersAccountTest() {
+    AccountResponse accountBeforeDepositForUser2 = AccountSteps.createAccount(userRequest2);
 
-        CreateUserRequest userRequest1 = AdminSteps.createUser();
+    AccountDao accountDaoBeforeDepositForUser1 =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser1.getAccountNumber());
 
-        CreateUserRequest userRequest2 = AdminSteps.createUser();
+    DaoAndModelAssertions.assertThat(accountBeforeDepositForUser1, accountDaoBeforeDepositForUser1)
+        .match();
 
-        AccountResponse accountBeforeDepositForUser1 = AccountSteps.createAccount(userRequest1);
+    AccountDao accountDaoBeforeDepositForUser2 =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser2.getAccountNumber());
 
-        AccountResponse accountBeforeDepositForUser2 = AccountSteps.createAccount(userRequest2);
+    DaoAndModelAssertions.assertThat(accountBeforeDepositForUser2, accountDaoBeforeDepositForUser2)
+        .match();
 
-        AccountDao accountDaoBeforeDepositForUser1 = DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser1.getAccountNumber());
+    DepositRequest depositRequest =
+        DepositRequest.builder()
+            .id(accountBeforeDepositForUser2.getId())
+            .balance(RandomData.getValidDepositAmount())
+            .build();
 
-        DaoAndModelAssertions.assertThat(accountBeforeDepositForUser1, accountDaoBeforeDepositForUser1).match();
+    new CrudRequester(
+            RequestSpecs.authAsUser(userRequest1.getUsername(), userRequest1.getPassword()),
+            Endpoint.DEPOSIT,
+            ResponseSpecs.requestReturnsForbidden("Unauthorized access to account"))
+        .post(depositRequest);
 
-        AccountDao accountDaoBeforeDepositForUser2 = DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser2.getAccountNumber());
+    AccountResponse accountAfterDepositForUser1 =
+        AccountSteps.getAccounts(userRequest1, accountBeforeDepositForUser1.getId());
 
-        DaoAndModelAssertions.assertThat(accountBeforeDepositForUser2, accountDaoBeforeDepositForUser2).match();
+    accountBalanceUnchanged(softly, accountBeforeDepositForUser1, accountAfterDepositForUser1);
 
-        DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountBeforeDepositForUser2.getId())
-                .balance(RandomData.getValidDepositAmount())
-                .build();
+    AccountResponse accountAfterDepositForUser2 =
+        AccountSteps.getAccounts(userRequest2, accountBeforeDepositForUser2.getId());
 
-        new CrudRequester(RequestSpecs.authAsUser(userRequest1.getUsername(), userRequest1.getPassword()),
-                Endpoint.DEPOSIT,
-                ResponseSpecs.requestReturnsForbidden(
-                        "Unauthorized access to account"))
-                .post(depositRequest);
+    accountBalanceUnchanged(softly, accountBeforeDepositForUser2, accountAfterDepositForUser2);
 
-        AccountResponse accountAfterDepositForUser1 = AccountSteps.getAccounts(userRequest1, accountBeforeDepositForUser1.getId());
+    AccountDao accountDaoAfterDepositForUser1 =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser1.getAccountNumber());
 
-        accountBalanceUnchanged(softly, accountBeforeDepositForUser1, accountAfterDepositForUser1);
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeDepositForUser1, accountDaoAfterDepositForUser1);
 
-        AccountResponse accountAfterDepositForUser2 = AccountSteps.getAccounts(userRequest2, accountBeforeDepositForUser2.getId());
+    DaoAndModelAssertions.assertThat(accountAfterDepositForUser1, accountDaoAfterDepositForUser1)
+        .match();
 
-        accountBalanceUnchanged(softly, accountBeforeDepositForUser2, accountAfterDepositForUser2);
+    AccountDao accountDaoAfterDepositForUser2 =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser2.getAccountNumber());
 
-        AccountDao accountDaoAfterDepositForUser1 = DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser1.getAccountNumber());
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeDepositForUser2, accountDaoAfterDepositForUser2);
 
-        accountBalanceUnchanged(softly, accountDaoBeforeDepositForUser1, accountDaoAfterDepositForUser1);
+    DaoAndModelAssertions.assertThat(accountAfterDepositForUser2, accountDaoAfterDepositForUser2)
+        .match();
+  }
 
-        DaoAndModelAssertions.assertThat(accountAfterDepositForUser1, accountDaoAfterDepositForUser1).match();
+  @Test
+  public void userCanNotMakeDepositToNonExistingAccountTest() {
 
-        AccountDao accountDaoAfterDepositForUser2 = DataBaseSteps.getAccountByAccountNumber(accountBeforeDepositForUser2.getAccountNumber());
+    int nonExistingAccountId = 99999;
 
-        accountBalanceUnchanged(softly, accountDaoBeforeDepositForUser2, accountDaoAfterDepositForUser2);
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-        DaoAndModelAssertions.assertThat(accountAfterDepositForUser2, accountDaoAfterDepositForUser2).match();
-    }
+    AccountDao accountDaoBeforeDeposit = DataBaseSteps.getAccountById((long) nonExistingAccountId);
 
-    @Test
-    public void userCanNotMakeDepositToNonExistingAccountTest() {
+    DaoAndModelAssertions.assertThat(null, accountDaoBeforeDeposit).doesNotExist();
 
-        int nonExistingAccountId = 99999;
+    DepositRequest depositRequest =
+        DepositRequest.builder()
+            .id(nonExistingAccountId)
+            .balance(RandomData.getValidDepositAmount())
+            .build();
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    new CrudRequester(
+            RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
+            Endpoint.DEPOSIT,
+            ResponseSpecs.requestReturnsForbidden("Unauthorized access to account"))
+        .post(depositRequest);
 
-        AccountDao accountDaoBeforeDeposit = DataBaseSteps.getAccountById((long) nonExistingAccountId);
+    AccountDao accountDaoAfterDeposit = DataBaseSteps.getAccountById((long) nonExistingAccountId);
 
-        DaoAndModelAssertions.assertThat(null, accountDaoBeforeDeposit).doesNotExist();
+    DaoAndModelAssertions.assertThat(null, accountDaoAfterDeposit).doesNotExist();
 
-        DepositRequest depositRequest = DepositRequest.builder()
-                .id(nonExistingAccountId)
-                .balance(RandomData.getValidDepositAmount())
-                .build();
-
-        new CrudRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
-                Endpoint.DEPOSIT,
-                ResponseSpecs.requestReturnsForbidden(
-                        "Unauthorized access to account"))
-                .post(depositRequest);
-
-        AccountDao accountDaoAfterDeposit = DataBaseSteps.getAccountById((long) nonExistingAccountId);
-
-        DaoAndModelAssertions.assertThat(null, accountDaoAfterDeposit).doesNotExist();
-
-        // impossible to check with GET nonExistingAccount
-}
+    // impossible to check with GET nonExistingAccount
+  }
 }

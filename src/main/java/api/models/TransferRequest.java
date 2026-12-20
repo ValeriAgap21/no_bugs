@@ -9,9 +9,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class TransferRequest extends BaseModel{
-    private Integer senderAccountId;
-    private Integer receiverAccountId;
-    private double amount;
-    private String description;
+public class TransferRequest extends BaseModel {
+  private Integer senderAccountId;
+  private Integer receiverAccountId;
+  private double amount;
+  private String description;
 }
