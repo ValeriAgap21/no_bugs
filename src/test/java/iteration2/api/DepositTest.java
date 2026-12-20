@@ -1,4 +1,4 @@
-package iteration2;
+package iteration2.api;
 
 import api.dao.AccountDao;
 import api.dao.comparison.DaoAndModelAssertions;
