@@ -1,329 +1,421 @@
 package iteration2.api;
 
+import static api.models.comparison.AccountAssertions.accountBalanceDecreasedBy;
+import static api.models.comparison.AccountAssertions.accountBalanceIncreasedBy;
+import static api.models.comparison.AccountAssertions.accountBalanceUnchanged;
+
 import api.dao.AccountDao;
 import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomData;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.models.TransferRequest;
-import api.requests.steps.*;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AccountSteps;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.DataBaseSteps;
+import api.requests.steps.DepositSteps;
+import api.requests.steps.TransferSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import common.annotations.APIVersion;
 import iteration1.api.BaseTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import api.requests.skelethon.Endpoint;
-import api.requests.skelethon.requesters.CrudRequester;
-import api.specs.RequestSpecs;
-import api.specs.ResponseSpecs;
-import java.util.stream.Stream;
-
-import static api.models.comparison.AccountAssertions.*;
 
 public class TransferTest extends BaseTest {
 
-    public static Stream<Arguments> amountForTransferValidData() {
-        return Stream.of(
-                // amount field validation
-                Arguments.of( 0.01),
-                Arguments.of( 9999.99),
-                Arguments.of( 10000));
-    }
+  public static Stream<Arguments> amountForTransferValidData() {
+    return Stream.of(
+        // amount field validation
+        Arguments.of(0.01), Arguments.of(9999.99), Arguments.of(10000));
+  }
+
+  @MethodSource("amountForTransferValidData")
+  @ParameterizedTest
+  public void userCanMakeTransferWithValidAmountToAnotherAccountTest(double amount) {
+
+    double deposit = 5000.0;
+
+    CreateUserRequest sender = AdminSteps.createUser();
+    final CreateUserRequest receiver = AdminSteps.createUser();
+
+    AccountResponse senderAccount = AccountSteps.createAccount(sender);
 
-    @MethodSource("amountForTransferValidData")
-    @ParameterizedTest
-    public void userCanMakeTransferWithValidAmountToAnotherAccountTest(double amount) {
+    DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
+    DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
 
-        double deposit = 5000.0;
+    // Get sender account before transfer
+    AccountResponse accountBeforeTransferForSender =
+        AccountSteps.getAccounts(sender, senderAccount.getId());
 
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
+    AccountDao accountDaoBeforeTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForSender, accountDaoBeforeTransferForSender)
+        .match();
 
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
+    // Get receiver account before transfer
+    AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
 
-        // Get sender account before transfer
-        AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
+    AccountDao accountDaoBeforeTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        AccountDao accountDaoBeforeTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver)
+        .match();
 
-        DaoAndModelAssertions.assertThat(accountBeforeTransferForSender, accountDaoBeforeTransferForSender).match();
+    // Make transfer
+    TransferSteps.makeTransfer(
+        sender, senderAccount.getId(), accountBeforeTransferForReceiver.getId(), amount);
 
-        // Get receiver account before transfer
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
+    // Check sender balance in API
+    AccountResponse accountAfterTransferForSender =
+        AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-        AccountDao accountDaoBeforeTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+    accountBalanceDecreasedBy(
+        softly, accountBeforeTransferForSender, accountAfterTransferForSender, amount);
 
-        DaoAndModelAssertions.assertThat(accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver).match();
+    // Check receiver balance in API
+    AccountResponse accountAfterTransferForReceiver =
+        AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        // Make transfer
-        TransferSteps.makeTransfer(sender, senderAccount.getId(), accountBeforeTransferForReceiver.getId(), amount);
+    accountBalanceIncreasedBy(
+        softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver, amount);
 
-        // Check sender balance in API
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
+    // Check sender balance in DB
+    AccountDao accountDaoAfterTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        accountBalanceDecreasedBy(softly, accountBeforeTransferForSender, accountAfterTransferForSender, amount);
+    accountBalanceDecreasedBy(
+        softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender, amount);
 
-        // Check receiver balance in API
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForSender, accountDaoAfterTransferForSender)
+        .match();
 
-        accountBalanceIncreasedBy(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver, amount) ;
+    // Check receiver balance in DB
+    AccountDao accountDaoAfterTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        // Check sender balance in DB
-        AccountDao accountDaoAfterTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    accountBalanceIncreasedBy(
+        softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver, amount);
 
-        accountBalanceDecreasedBy(softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender, amount);
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver)
+        .match();
+  }
 
-        DaoAndModelAssertions.assertThat(accountAfterTransferForSender, accountDaoAfterTransferForSender).match();
+  public static Stream<Arguments> amountForTransferInvalidData() {
+    return Stream.of(
+        // amount field validation
+        Arguments.of(0, "Transfer amount must be at least 0.01"),
+        Arguments.of(-1, "Transfer amount must be at least 0.01"),
+        Arguments.of(10000.01, "Transfer amount cannot exceed 10000"));
+  }
 
-        // Check receiver balance in DB
-        AccountDao accountDaoAfterTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+  public static Stream<Arguments> amountForTransferInvalidDataDBVersion() {
+    return Stream.of(
+        // amount field validation
+        Arguments.of(0, "Invalid transfer: insufficient funds or invalid accounts"),
+        Arguments.of(-1, "Invalid transfer: insufficient funds or invalid accounts"),
+        Arguments.of(10000.01, "Transfer amount cannot exceed 10000"));
+  }
 
-        accountBalanceIncreasedBy(softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver, amount);
+  @APIVersion("with_database_with_fix")
+  @MethodSource("amountForTransferInvalidDataDBVersion")
+  @ParameterizedTest
+  public void userCanNotMakeTransferWithInvalidAmountToAnotherAccountTest(
+      double amount, String error) {
+    double deposit = 5000.0;
 
-        DaoAndModelAssertions.assertThat(accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver).match();
-    }
+    CreateUserRequest sender = AdminSteps.createUser();
+    final CreateUserRequest receiver = AdminSteps.createUser();
 
+    AccountResponse senderAccount = AccountSteps.createAccount(sender);
 
-    public static Stream<Arguments> amountForTransferInvalidData() {
-        return Stream.of(
-                // amount field validation
-                Arguments.of( 0, "Transfer amount must be at least 0.01"),
-                Arguments.of( -1, "Transfer amount must be at least 0.01"),
-                Arguments.of( 10000.01, "Transfer amount cannot exceed 10000"));
-    }
+    DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
+    DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
 
-    public static Stream<Arguments> amountForTransferInvalidDataDBVersion() {
-        return Stream.of(
-                // amount field validation
-                Arguments.of( 0, "Invalid transfer: insufficient funds or invalid accounts"),
-                Arguments.of( -1, "Invalid transfer: insufficient funds or invalid accounts"),
-                Arguments.of( 10000.01, "Transfer amount cannot exceed 10000"));
-    }
+    // Get sender account before transfer
+    AccountResponse accountBeforeTransferForSender =
+        AccountSteps.getAccounts(sender, senderAccount.getId());
 
-    @APIVersion("with_database_with_fix")
-    @MethodSource("amountForTransferInvalidDataDBVersion")
-    @ParameterizedTest
-    public void userCanNotMakeTransferWithInvalidAmountToAnotherAccountTest(double amount, String error) {
-        double deposit = 5000.0;
+    AccountDao accountDaoBeforeTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForSender, accountDaoBeforeTransferForSender)
+        .match();
 
-        AccountResponse senderAccount = AccountSteps.createAccount(sender);
+    // Get receiver account before transfer
+    AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
 
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
-        DepositSteps.makeDeposit(sender, senderAccount.getId(), deposit);
+    AccountDao accountDaoBeforeTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        // Get sender account before transfer
-        AccountResponse accountBeforeTransferForSender  = AccountSteps.getAccounts(sender, senderAccount.getId());
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver)
+        .match();
 
-        AccountDao accountDaoBeforeTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    // Make invalid transfer
+    TransferSteps.makeInvalidTransfer(
+        sender, senderAccount.getId(), accountBeforeTransferForReceiver.getId(), amount, error);
 
-        DaoAndModelAssertions.assertThat(accountBeforeTransferForSender, accountDaoBeforeTransferForSender).match();
+    // Check sender balance in API
+    AccountResponse accountAfterTransferForSender =
+        AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-        // Get receiver account before transfer
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
+    accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
 
-        AccountDao accountDaoBeforeTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+    // Check receiver balance in API
+    AccountResponse accountAfterTransferForReceiver =
+        AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        DaoAndModelAssertions.assertThat(accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver).match();
+    accountBalanceUnchanged(
+        softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
 
-        // Make invalid transfer
-        TransferSteps.makeInvalidTransfer(sender, senderAccount.getId(), accountBeforeTransferForReceiver.getId(), amount, error);
+    // Check sender balance in DB
+    AccountDao accountDaoAfterTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        // Check sender balance in API
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender .getId());
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender);
 
-        accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForSender, accountDaoAfterTransferForSender)
+        .match();
 
-        // Check receiver balance in API
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
+    // Check receiver balance in DB
+    AccountDao accountDaoAfterTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        accountBalanceUnchanged(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver);
 
-        // Check sender balance in DB
-        AccountDao accountDaoAfterTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver)
+        .match();
+  }
 
-        accountBalanceUnchanged(softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender);
+  @Test
+  public void userCanMakeTransferWithValidAmountToOtherOwnAccountTest() {
 
-        DaoAndModelAssertions.assertThat(accountAfterTransferForSender, accountDaoAfterTransferForSender).match();
+    double balance = RandomData.getValidDepositAmount();
+    final double amount = RandomData.getValidTransferAmount(balance);
 
-        // Check receiver balance in DB
-        AccountDao accountDaoAfterTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-        accountBalanceUnchanged(softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver);
+    AccountResponse userAccount1 = AccountSteps.createAccount(userRequest);
+    AccountResponse userAccount2 = AccountSteps.createAccount(userRequest);
 
-        DaoAndModelAssertions.assertThat(accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver).match();
-    }
+    DepositSteps.makeDeposit(userRequest, userAccount1.getId(), balance);
 
-    @Test
-    public void userCanMakeTransferWithValidAmountToOtherOwnAccountTest() {
+    // Get accounts before transfer
+    AccountResponse account1BeforeTransfer =
+        AccountSteps.getAccounts(userRequest, userAccount1.getId());
+    AccountResponse account2BeforeTransfer =
+        AccountSteps.getAccounts(userRequest, userAccount2.getId());
 
-        double balance = RandomData.getValidDepositAmount();
-        double amount = RandomData.getValidTransferAmount(balance);
+    AccountDao account1DaoBeforeTransfer =
+        DataBaseSteps.getAccountByAccountNumber(account1BeforeTransfer.getAccountNumber());
+    DaoAndModelAssertions.assertThat(account1BeforeTransfer, account1DaoBeforeTransfer).match();
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    AccountDao account2DaoBeforeTransfer =
+        DataBaseSteps.getAccountByAccountNumber(account2BeforeTransfer.getAccountNumber());
+    DaoAndModelAssertions.assertThat(account2BeforeTransfer, account2DaoBeforeTransfer).match();
 
-        AccountResponse userAccount1  = AccountSteps.createAccount(userRequest);
-        AccountResponse userAccount2  = AccountSteps.createAccount(userRequest);
+    // Make transfer
+    TransferSteps.makeTransfer(userRequest, userAccount1.getId(), userAccount2.getId(), amount);
 
-        DepositSteps.makeDeposit(userRequest, userAccount1.getId(), balance);
+    // Get accounts after transfer
+    AccountResponse account1AfterTransfer =
+        AccountSteps.getAccounts(userRequest, userAccount1.getId());
+    AccountResponse account2AfterTransfer =
+        AccountSteps.getAccounts(userRequest, userAccount2.getId());
 
-        // Get accounts before transfer
-        AccountResponse account1BeforeTransfer = AccountSteps.getAccounts(userRequest, userAccount1.getId());
-        AccountResponse account2BeforeTransfer = AccountSteps.getAccounts(userRequest, userAccount2.getId());
+    // API checks
+    accountBalanceDecreasedBy(softly, account1BeforeTransfer, account1AfterTransfer, amount);
 
-        AccountDao account1DaoBeforeTransfer = DataBaseSteps.getAccountByAccountNumber(account1BeforeTransfer.getAccountNumber());
-        DaoAndModelAssertions.assertThat(account1BeforeTransfer, account1DaoBeforeTransfer).match();
+    accountBalanceIncreasedBy(softly, account2BeforeTransfer, account2AfterTransfer, amount);
 
-        AccountDao account2DaoBeforeTransfer = DataBaseSteps.getAccountByAccountNumber(account2BeforeTransfer.getAccountNumber());
-        DaoAndModelAssertions.assertThat(account2BeforeTransfer, account2DaoBeforeTransfer).match();
+    // DB checks
+    AccountDao account1DaoAfterTransfer =
+        DataBaseSteps.getAccountByAccountNumber(account1DaoBeforeTransfer.getAccountNumber());
 
-        //Make transfer
-        TransferSteps.makeTransfer(userRequest, userAccount1.getId(), userAccount2.getId(), amount);
+    accountBalanceDecreasedBy(softly, account1DaoBeforeTransfer, account1DaoAfterTransfer, amount);
 
-        // Get accounts after transfer
-        AccountResponse account1AfterTransfer = AccountSteps.getAccounts(userRequest, userAccount1.getId());
-        AccountResponse account2AfterTransfer = AccountSteps.getAccounts(userRequest, userAccount2.getId());
+    DaoAndModelAssertions.assertThat(account1AfterTransfer, account1DaoAfterTransfer).match();
 
-        //API checks
-        accountBalanceDecreasedBy(softly, account1BeforeTransfer, account1AfterTransfer, amount);
+    AccountDao account2DaoAfterTransfer =
+        DataBaseSteps.getAccountByAccountNumber(account2DaoBeforeTransfer.getAccountNumber());
 
-        accountBalanceIncreasedBy(softly, account2BeforeTransfer, account2AfterTransfer, amount);
+    accountBalanceIncreasedBy(softly, account2DaoBeforeTransfer, account2DaoAfterTransfer, amount);
 
-        //DB checks
-        AccountDao account1DaoAfterTransfer = DataBaseSteps.getAccountByAccountNumber(account1DaoBeforeTransfer.getAccountNumber());
+    DaoAndModelAssertions.assertThat(account2AfterTransfer, account2DaoAfterTransfer).match();
+  }
 
-        accountBalanceDecreasedBy(softly, account1DaoBeforeTransfer, account1DaoAfterTransfer, amount);
+  @Test
+  public void userCanNotMakeTransferFromOtherUserAccountTest() {
 
-        DaoAndModelAssertions.assertThat(account1AfterTransfer, account1DaoAfterTransfer).match();
+    double amount = RandomData.getValidTransferAmount();
+    double balance = 5000.0;
 
-        AccountDao account2DaoAfterTransfer = DataBaseSteps.getAccountByAccountNumber(account2DaoBeforeTransfer.getAccountNumber());
+    CreateUserRequest sender = AdminSteps.createUser();
+    CreateUserRequest receiver = AdminSteps.createUser();
 
-        accountBalanceIncreasedBy(softly, account2DaoBeforeTransfer, account2DaoAfterTransfer, amount);
+    AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
 
-        DaoAndModelAssertions.assertThat(account2AfterTransfer, account2DaoAfterTransfer).match();
+    DepositSteps.makeDeposit(receiver, receiverAccount.getId(), balance);
 
-    }
+    AccountResponse accountBeforeTransferForReceiver =
+        AccountSteps.getAccounts(receiver, receiverAccount.getId());
 
-    @Test
-    public void userCanNotMakeTransferFromOtherUserAccountTest() {
+    AccountDao accountDaoBeforeTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        double amount = RandomData.getValidTransferAmount();
-        double balance = 5000.0;
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver)
+        .match();
 
-        CreateUserRequest sender = AdminSteps.createUser();
-        CreateUserRequest receiver = AdminSteps.createUser();
+    AccountResponse accountBeforeTransferForSender = AccountSteps.createAccount(sender);
 
-        AccountResponse receiverAccount = AccountSteps.createAccount(receiver);
+    AccountDao accountDaoBeforeTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        DepositSteps.makeDeposit(receiver, receiverAccount.getId(), balance);
+    TransferRequest transferRequest =
+        TransferRequest.builder()
+            .senderAccountId(accountBeforeTransferForReceiver.getId())
+            .receiverAccountId(accountBeforeTransferForSender.getId())
+            .amount(amount)
+            .build();
 
-        AccountResponse accountBeforeTransferForReceiver = AccountSteps.getAccounts(receiver, receiverAccount.getId());
+    new CrudRequester(
+            RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
+            Endpoint.TRANSFER,
+            ResponseSpecs.requestReturnsForbidden("Unauthorized access to account"))
+        .post(transferRequest);
 
-        AccountDao accountDaoBeforeTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+    AccountResponse accountAfterTransferForSender =
+        AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-        DaoAndModelAssertions.assertThat(accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver).match();
+    accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
 
-        AccountResponse accountBeforeTransferForSender = AccountSteps.createAccount(sender);
+    AccountDao accountDaoAfterTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        AccountDao accountDaoBeforeTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender);
 
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForSender, accountDaoAfterTransferForSender)
+        .match();
 
-        TransferRequest transferRequest = TransferRequest.builder()
-                .senderAccountId(accountBeforeTransferForReceiver.getId())
-                .receiverAccountId(accountBeforeTransferForSender.getId())
-                .amount(amount)
-                .build();
+    AccountResponse accountAfterTransferForReceiver =
+        AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-        new CrudRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
-                Endpoint.TRANSFER,
-                ResponseSpecs.requestReturnsForbidden("Unauthorized access to account"))
-                .post(transferRequest);
+    accountBalanceUnchanged(
+        softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
 
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
+    AccountDao accountDaoAfterTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver);
 
-        AccountDao accountDaoAfterTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver)
+        .match();
+  }
 
-        accountBalanceUnchanged(softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender);
+  @Test
+  public void userCanNotTransferMoreThanAvailableBalanceToOtherUsersAccountTest() {
 
-        DaoAndModelAssertions.assertThat(accountAfterTransferForSender, accountDaoAfterTransferForSender).match();
+    final double amount = 3000.0;
+    double balance = 1000.0;
 
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
+    CreateUserRequest sender = AdminSteps.createUser();
+    CreateUserRequest receiver = AdminSteps.createUser();
 
-        accountBalanceUnchanged(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
+    AccountResponse senderAccount = AccountSteps.createAccount(sender);
 
-        AccountDao accountDaoAfterTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+    DepositSteps.makeDeposit(sender, senderAccount.getId(), balance);
 
-        accountBalanceUnchanged(softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver);
+    AccountResponse accountBeforeTransferForSender =
+        AccountSteps.getAccounts(sender, senderAccount.getId());
 
-        DaoAndModelAssertions.assertThat(accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver).match();
+    AccountDao accountDaoBeforeTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-    }
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForSender, accountDaoBeforeTransferForSender)
+        .match();
 
-    @Test
-    public void userCanNotTransferMoreThanAvailableBalanceToOtherUsersAccountTest() {
+    AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
 
-       double amount = 3000.0;
-       double balance = 1000.0;
+    AccountDao accountDaoBeforeTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-       CreateUserRequest sender = AdminSteps.createUser();
-       CreateUserRequest receiver = AdminSteps.createUser();
+    DaoAndModelAssertions.assertThat(
+            accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver)
+        .match();
 
-       AccountResponse senderAccount = AccountSteps.createAccount(sender);
+    TransferRequest transferRequest =
+        TransferRequest.builder()
+            .senderAccountId(accountBeforeTransferForSender.getId())
+            .receiverAccountId(accountBeforeTransferForReceiver.getId())
+            .amount(amount)
+            .build();
 
-       DepositSteps.makeDeposit(sender, senderAccount.getId(), balance);
+    new CrudRequester(
+            RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
+            Endpoint.TRANSFER,
+            ResponseSpecs.requestReturnsBadRequest(
+                "Invalid transfer: insufficient funds or invalid accounts"))
+        .post(transferRequest);
 
-       AccountResponse accountBeforeTransferForSender = AccountSteps.getAccounts(sender, senderAccount.getId());
+    AccountResponse accountAfterTransferForSender =
+        AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
 
-       AccountDao accountDaoBeforeTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
+    accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
 
-       DaoAndModelAssertions.assertThat(accountBeforeTransferForSender, accountDaoBeforeTransferForSender).match();
+    AccountResponse accountAfterTransferForReceiver =
+        AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
 
-       AccountResponse accountBeforeTransferForReceiver = AccountSteps.createAccount(receiver);
+    accountBalanceUnchanged(
+        softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
 
-        AccountDao accountDaoBeforeTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
+    AccountDao accountDaoAfterTransferForSender =
+        DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
 
-        DaoAndModelAssertions.assertThat(accountBeforeTransferForReceiver, accountDaoBeforeTransferForReceiver).match();
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender);
 
-        TransferRequest transferRequest = TransferRequest.builder()
-                .senderAccountId(accountBeforeTransferForSender.getId())
-                .receiverAccountId(accountBeforeTransferForReceiver.getId())
-                .amount(amount)
-                .build();
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForSender, accountDaoAfterTransferForSender)
+        .match();
 
-        new CrudRequester(RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword()),
-                Endpoint.TRANSFER,
-                ResponseSpecs.requestReturnsBadRequest("Invalid transfer: insufficient funds or invalid accounts"))
-                .post(transferRequest);
+    AccountDao accountDaoAfterTransferForReceiver =
+        DataBaseSteps.getAccountByAccountNumber(
+            accountBeforeTransferForReceiver.getAccountNumber());
 
-        AccountResponse accountAfterTransferForSender = AccountSteps.getAccounts(sender, accountBeforeTransferForSender.getId());
+    accountBalanceUnchanged(
+        softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver);
 
-        accountBalanceUnchanged(softly, accountBeforeTransferForSender, accountAfterTransferForSender);
-
-        AccountResponse accountAfterTransferForReceiver = AccountSteps.getAccounts(receiver, accountBeforeTransferForReceiver.getId());
-
-        accountBalanceUnchanged(softly, accountBeforeTransferForReceiver, accountAfterTransferForReceiver);
-
-        AccountDao accountDaoAfterTransferForSender = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForSender.getAccountNumber());
-
-        accountBalanceUnchanged(softly, accountDaoBeforeTransferForSender, accountDaoAfterTransferForSender);
-
-        DaoAndModelAssertions.assertThat(accountAfterTransferForSender,accountDaoAfterTransferForSender).match();
-
-        AccountDao accountDaoAfterTransferForReceiver = DataBaseSteps.getAccountByAccountNumber(accountBeforeTransferForReceiver.getAccountNumber());
-
-        accountBalanceUnchanged(softly, accountDaoBeforeTransferForReceiver, accountDaoAfterTransferForReceiver);
-
-        DaoAndModelAssertions.assertThat(accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver).match();
-
-    }
-
-
+    DaoAndModelAssertions.assertThat(
+            accountAfterTransferForReceiver, accountDaoAfterTransferForReceiver)
+        .match();
+  }
 }

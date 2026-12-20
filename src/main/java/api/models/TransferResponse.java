@@ -9,15 +9,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class TransferResponse extends BaseModel{
-    private String message;
-    private double amount;
-    private Integer receiverAccountId;
-    private Integer senderAccountId;
-    private double fraudRiskScore;
-    private String fraudReason;
-    private boolean requiresVerification;
-    private boolean requiresManualReview;
-    private String status;
-    private Long transactionId;
+public class TransferResponse extends BaseModel {
+  private String message;
+  private double amount;
+  private Integer receiverAccountId;
+  private Integer senderAccountId;
+  private double fraudRiskScore;
+  private String fraudReason;
+  private boolean requiresVerification;
+  private boolean requiresManualReview;
+  private String status;
+  private Long transactionId;
 }

@@ -1,57 +1,68 @@
 package iteration1.ui;
 
-import api.requests.steps.AdminSteps;
-import com.codeborne.selenide.*;
+import static api.requests.steps.AdminSteps.getAllUsers;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
 import api.models.comparison.ModelAssertions;
+import api.requests.steps.AdminSteps;
 import common.annotations.AdminSession;
 import org.junit.jupiter.api.Test;
 import ui.elements.UserBage;
 import ui.pages.AdminPanel;
 import ui.pages.BankAlert;
 
+public class CreateUserTest extends BaseUiTest {
 
-import static api.requests.steps.AdminSteps.getAllUsers;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+  @Test
+  @AdminSession
+  public void adminCanCreateUserTest() {
+    CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
 
-public class CreateUserTest extends BaseUiTest{
+    UserBage newUserBage =
+        new AdminPanel()
+            .open()
+            .createUser(newUser.getUsername(), newUser.getPassword())
+            .checkAlertMessageAndAccept(BankAlert.USER_CREATED_SUCCESSFULLY.getMessage())
+            .findUserByUsername(newUser.getUsername());
 
-    @Test
-    @AdminSession
-    public void adminCanCreateUserTest() {
-        CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
+    assertThat(newUserBage)
+        .as("UserBage should exist on Dashboard after user creation")
+        .isNotNull();
 
-        UserBage newUserBage = new AdminPanel().open().createUSer(newUser.getUsername(), newUser.getPassword())
-                .checkAlertMessageAndAccept(BankAlert.USER_CREATED_SUCCESSFULLY.getMessage())
-                .findUserByUsername(newUser.getUsername());
+    CreateUserResponse createdUser =
+        getAllUsers().stream()
+            .filter(user -> user.getUsername().equals(newUser.getUsername()))
+            .findFirst()
+            .get();
 
-        assertThat(newUserBage)
-                .as("UserBage should exist on Dashboard after user creation").isNotNull();
+    ModelAssertions.assertThatModels(newUser, createdUser).match();
+  }
 
-        CreateUserResponse createdUser = getAllUsers().stream()
-                .filter(user -> user.getUsername().equals(newUser.getUsername()))
-                .findFirst().get();
+  @Test
+  @AdminSession
+  public void adminCanNotCreateUserWithInvalidDataTest() {
+    CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
+    newUser.setUsername("a");
 
-        ModelAssertions.assertThatModels(newUser, createdUser).match();
-    }
+    assertTrue(
+        new AdminPanel()
+                .open()
+                .createUser(newUser.getUsername(), newUser.getPassword())
+                .checkAlertMessageAndAccept(
+                    BankAlert.USERNAME_MUST_BE_BETWEEN_3_AND_15_CHARACTERS.getMessage())
+                .getAllUsers()
+                .stream()
+                .noneMatch(userBage -> userBage.getUsername().equals(newUser.getUsername())));
 
-    @Test
-    @AdminSession
-    public void adminCanNotCreateUserWithInvalidDataTest() {
-        CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
-        newUser.setUsername("a");
+    long usersWithSameUserNameAsNewUser =
+        AdminSteps.getAllUsers().stream()
+            .filter(user -> user.getUsername().equals(newUser.getUsername()))
+            .count();
 
-        assertTrue(new AdminPanel().open().createUSer(newUser.getUsername(), newUser.getPassword())
-                .checkAlertMessageAndAccept(BankAlert.USERNAME_MUST_BE_BETWEEN_3_AND_15_CHARACTERS.getMessage())
-                .getAllUsers().stream().noneMatch(userBage -> userBage.getUsername().equals(newUser.getUsername())));
-
-        long usersWithSameUserNameAsNewUser = AdminSteps.getAllUsers().stream()
-                .filter(user -> user.getUsername().equals(newUser.getUsername()))
-                .count();
-
-        assertThat(usersWithSameUserNameAsNewUser).isZero();
-    }
+    assertThat(usersWithSameUserNameAsNewUser).isZero();
+  }
 }

@@ -10,6 +10,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class DepositWithFraudCheckRequest extends BaseModel {
-    private Integer accountId;
-    private Double amount;
+  private Integer accountId;
+  private Double amount;
 }

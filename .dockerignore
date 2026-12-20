@@ -1,0 +1,29 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+**/*.iml
+
+# Build artifacts
+target/
+build/
+
+# Test results and logs
+allure-results/
+allure-report/
+test-output/
+logs/
+**/*.log
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+
+# Database backups
+**/*.dump
+
+# Extracted backend files
+infra/docker_compose/BOOT-INF/

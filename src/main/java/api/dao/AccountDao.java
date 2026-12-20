@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class AccountDao {
-    private Long id;
-    private String accountNumber;
-    private Double balance;
-    private Long customerId;
+  private Long id;
+  private String accountNumber;
+  private Double balance;
+  private Long customerId;
 }

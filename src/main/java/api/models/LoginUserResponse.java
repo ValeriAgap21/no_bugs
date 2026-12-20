@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class LoginUserResponse extends BaseModel{
-    private String username;
-    private String role;
+public class LoginUserResponse extends BaseModel {
+  private String username;
+  private String role;
 }

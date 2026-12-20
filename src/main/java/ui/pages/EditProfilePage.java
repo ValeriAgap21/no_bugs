@@ -1,57 +1,60 @@
 package ui.pages;
 
+import static com.codeborne.selenide.Selenide.$;
+
 import api.requests.steps.ProfileSteps;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
 import com.codeborne.selenide.WebDriverRunner;
+import common.storage.SessionStorage;
+import java.time.Duration;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
-import java.time.Duration;
-import common.storage.SessionStorage;
+public class EditProfilePage extends BasePage<EditProfilePage> {
 
-import static com.codeborne.selenide.Selenide.$;
+  private SelenideElement editProfileHeader = $(Selectors.byText("✏️ Edit Profile"));
+  private SelenideElement nameField = $(Selectors.byAttribute("placeholder", "Enter new name"));
+  private SelenideElement saveChangesButton = $(Selectors.byText("💾 Save Changes"));
+  private SelenideElement home = $(Selectors.byText("🏠 Home"));
 
-public class EditProfilePage extends BasePage<EditProfilePage>{
+  @Override
+  public String url() {
+    return "/edit-profile";
+  }
 
-    private SelenideElement editProfileHeader = $(Selectors.byText("✏\uFE0F Edit Profile"));
-    private SelenideElement nameField = $(Selectors.byAttribute("placeholder", "Enter new name"));
-    private SelenideElement saveChangesButton = $(Selectors.byText("\uD83D\uDCBE Save Changes"));
-    private SelenideElement home = $(Selectors.byText("🏠 Home"));
+  public EditProfilePage checkHeader() {
+    editProfileHeader.shouldBe(Condition.visible);
+    return this;
+  }
 
-    @Override
-    public String url() {
-        return "/edit-profile";
-    }
+  public EditProfilePage editName(String name) {
+    nameField.setValue(name);
+    saveChangesButton.click();
+    return this;
+  }
 
-    public EditProfilePage checkHeader() {
-        editProfileHeader.shouldBe(Condition.visible);
-        return this;
-    }
+  public EditProfilePage editName() {
+    saveChangesButton.click();
+    return this;
+  }
 
-    public EditProfilePage editName(String name) {
-        nameField.setValue(name);
-        saveChangesButton.click();
-        return this;
-    }
+  public UserDashboard goToTheDashboardPage() {
+    home.click();
+    return new UserDashboard();
+  }
 
-    public EditProfilePage editName() {
-        saveChangesButton.click();
-        return this;
-    }
+  public EditProfilePage waitForProfileRequests() {
+    new WebDriverWait(WebDriverRunner.getWebDriver(), Duration.ofSeconds(10))
+        .until(
+            driver -> {
+              JavascriptExecutor js = (JavascriptExecutor) driver;
 
-    public UserDashboard goToTheDashboardPage() {
-        home.click();
-        return new UserDashboard();
-    }
-
-    public EditProfilePage waitForProfileRequests() {
-        new WebDriverWait(WebDriverRunner.getWebDriver(), Duration.ofSeconds(10))
-                .until(driver -> {
-                    JavascriptExecutor js = (JavascriptExecutor) driver;
-
-                    Long completedRequests = (Long) js.executeScript("""
+              Long completedRequests =
+                  (Long)
+                      js.executeScript(
+                          """
                     return performance.getEntriesByType('resource')
                         .filter(entry =>
                             entry.name.includes('/api/v1/customer/profile') &&
@@ -59,24 +62,20 @@ public class EditProfilePage extends BasePage<EditProfilePage>{
                         ).length;
                     """);
 
-                    return completedRequests >= 2;
-                });
+              return completedRequests >= 2;
+            });
 
-        return this;
-    }
+    return this;
+  }
 
-    public EditProfilePage checkProfileNameOnApiLevel(String expectedName) {
+  public EditProfilePage checkProfileNameOnApiLevel(String expectedName) {
 
-        ProfileSteps.checkProfileName(
-                SessionStorage.getSteps(),
-                expectedName
-        );
+    ProfileSteps.checkProfileName(SessionStorage.getSteps(), expectedName);
 
-        return this;
-    }
+    return this;
+  }
 
-    public EditProfilePage checkProfileNameIsNullOnApiLevel() {
-        return checkProfileNameOnApiLevel(null);
-    }
-
+  public EditProfilePage checkProfileNameIsNullOnApiLevel() {
+    return checkProfileNameOnApiLevel(null);
+  }
 }

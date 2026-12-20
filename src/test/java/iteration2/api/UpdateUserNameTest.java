@@ -1,170 +1,150 @@
 package iteration2.api;
 
+import static api.models.comparison.ProfileAssertions.profileNameChangedTo;
+import static api.models.comparison.ProfileAssertions.profileNameUnchanged;
+
 import api.dao.UserDao;
 import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.ProfileResponse;
 import api.models.UpdateProfileRequest;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
+import api.requests.steps.ProfileSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import iteration1.api.BaseTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import api.requests.skelethon.Endpoint;
-import api.requests.skelethon.requesters.CrudRequester;
-import api.requests.steps.AdminSteps;
-import api.requests.steps.ProfileSteps;
-import api.specs.RequestSpecs;
-import api.specs.ResponseSpecs;
-
-import java.util.stream.Stream;
-
-import static api.models.comparison.ProfileAssertions.profileNameChangedTo;
-import static api.models.comparison.ProfileAssertions.profileNameUnchanged;
 
 public class UpdateUserNameTest extends BaseTest {
 
-    @Test
-    public void userCanGetNameTest() {
-        CreateUserRequest userRequest = AdminSteps.createUser();
+  @Test
+  public void userCanGetNameTest() {
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-        ProfileResponse profileResponse = ProfileSteps.getProfile(userRequest);
+    ProfileResponse profileResponse = ProfileSteps.getProfile(userRequest);
 
-        softly.assertThat(profileResponse.getName())
-                .isNull();
+    softly.assertThat(profileResponse.getName()).isNull();
 
-        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        softly.assertThat(userDaoAfterUpdate.getName())
-                .isNull();
-    }
+    softly.assertThat(userDaoAfterUpdate.getName()).isNull();
+  }
 
-    @Test
-    public void userCanUpdateNameOnValidFormatTest() {
-        String name = RandomModelGenerator
-                .generate(UpdateProfileRequest.class)
-                .getName();
+  @Test
+  public void userCanUpdateNameOnValidFormatTest() {
+    String name = RandomModelGenerator.generate(UpdateProfileRequest.class).getName();
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-        ProfileSteps.updateProfileName(userRequest, name);
+    ProfileSteps.updateProfileName(userRequest, name);
 
-        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
+    ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        profileNameChangedTo(softly, profileAfterUpdate, name);
+    profileNameChangedTo(softly, profileAfterUpdate, name);
 
-        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        softly.assertThat(userDaoAfterUpdate.getName())
-                .isEqualTo(name);
+    softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(name);
 
-        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+  }
 
-    }
+  public static Stream<Arguments> userNameInvalidData() {
+    return Stream.of(
+        Arguments.of("Ekaterina", "Name must contain two words with letters only"),
+        Arguments.of("123", "Name must contain two words with letters only"),
+        Arguments.of("EkaterinaPetrova", "Name must contain two words with letters only"),
+        Arguments.of("Ekaterina Anna Petrova", "Name must contain two words with letters only"),
+        Arguments.of(" ", "Name must contain two words with letters only"),
+        Arguments.of("Ekaterina Petr0va", "Name must contain two words with letters only"),
+        Arguments.of("Ekaterina Petrova!", "Name must contain two words with letters only"),
+        Arguments.of("Ekaterina  Petrova", "Name must contain two words with letters only"),
+        Arguments.of(" Ekaterina Petrova", "Name must contain two words with letters only"),
+        Arguments.of("Ekaterina Petrova ", "Name must contain two words with letters only"));
+  }
 
-    public static Stream<Arguments> userNameInvalidData() {
-        return Stream.of(
-                Arguments.of("Ekaterina", "Name must contain two words with letters only"),
-                Arguments.of("123", "Name must contain two words with letters only"),
-                Arguments.of("EkaterinaPetrova", "Name must contain two words with letters only"),
-                Arguments.of("Ekaterina Anna Petrova", "Name must contain two words with letters only"),
-                Arguments.of(" ", "Name must contain two words with letters only"),
-                Arguments.of("Ekaterina Petr0va", "Name must contain two words with letters only"),
-                Arguments.of("Ekaterina Petrova!", "Name must contain two words with letters only"),
-                Arguments.of("Ekaterina  Petrova", "Name must contain two words with letters only"),
-                Arguments.of(" Ekaterina Petrova", "Name must contain two words with letters only"),
-                Arguments.of("Ekaterina Petrova ", "Name must contain two words with letters only")
-        );
-    }
+  @MethodSource("userNameInvalidData")
+  @ParameterizedTest
+  public void userCanNotUpdateTheNameWithInvalidDataTest(String name, String error) {
 
-    @MethodSource("userNameInvalidData")
-    @ParameterizedTest
-    public void userCanNotUpdateTheNameWithInvalidDataTest(String name, String error) {
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
-        ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
+    UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    ProfileSteps.tryUpdateProfileNameWithInvalidData(userRequest, name, error);
 
-        ProfileSteps.tryUpdateProfileNameWithInvalidData(userRequest,name, error);
+    ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
+    profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
-        profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
+    UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(userDaoBeforeUpdate.getName());
 
-        softly.assertThat(userDaoAfterUpdate.getName())
-                .isEqualTo(userDaoBeforeUpdate.getName());
+    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+  }
 
-        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+  @Test
+  public void userCanNotUpdateNameWithEmptyBodyTest() {
 
-    }
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-    @Test
-    public void userCanNotUpdateNameWithEmptyBodyTest() {
+    ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
+    new CrudRequester(
+            RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
+            Endpoint.UPDATE_PROFILE,
+            ResponseSpecs.requestReturnsBadRequest())
+        .put();
 
-        UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        new CrudRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                Endpoint.UPDATE_PROFILE,
-                ResponseSpecs.requestReturnsBadRequest())
-                .put();
+    profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
-        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
+    UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
+    softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(userDaoBeforeUpdate.getName());
 
-        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+  }
 
-        softly.assertThat(userDaoAfterUpdate.getName())
-                .isEqualTo(userDaoBeforeUpdate.getName());
+  @Test
+  public void userCanNotUpdateNameWithNullTest() {
 
-        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+    CreateUserRequest userRequest = AdminSteps.createUser();
 
-    }
+    ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
 
-    @Test
-    public void userCanNotUpdateNameWithNullTest() {
+    UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        CreateUserRequest userRequest = AdminSteps.createUser();
+    UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder().name(null).build();
 
-        ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);
+    new CrudRequester(
+            RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
+            Endpoint.UPDATE_PROFILE,
+            ResponseSpecs.requestReturnsBadRequest())
+        .put(updateProfileRequest);
 
-        UserDao userDaoBeforeUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
+    ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
 
-        UpdateProfileRequest updateProfileRequest = UpdateProfileRequest.builder()
-                .name(null)
-                .build();
+    profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
 
-        new CrudRequester(
-                RequestSpecs.authAsUser(
-                        userRequest.getUsername(),
-                        userRequest.getPassword()),
-                Endpoint.UPDATE_PROFILE,
-                ResponseSpecs.requestReturnsBadRequest())
-                .put(updateProfileRequest);
+    UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
 
-        ProfileResponse profileAfterUpdate = ProfileSteps.getProfile(userRequest);
+    softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(userDaoBeforeUpdate.getName());
 
-        profileNameUnchanged(softly, profileAfterUpdate, profileBeforeUpdate);
-
-        UserDao userDaoAfterUpdate = DataBaseSteps.getUserByUsername(userRequest.getUsername());
-
-        softly.assertThat(userDaoAfterUpdate.getName())
-                .isEqualTo(userDaoBeforeUpdate.getName());
-
-        DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
-
-    }
+    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+  }
 }

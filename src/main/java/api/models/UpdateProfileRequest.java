@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class UpdateProfileRequest extends BaseModel{
-    @GeneratingRule(regex = "[A-Za-z]{2,10} [A-Za-z]{2,10}")
-    private String name;
+public class UpdateProfileRequest extends BaseModel {
+  @GeneratingRule(regex = "[A-Za-z]{2,10} [A-Za-z]{2,10}")
+  private String name;
 }

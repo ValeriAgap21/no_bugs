@@ -1,5 +1,9 @@
 package common.extensions;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
+
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
@@ -10,75 +14,80 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
-
 public class FraudCheckWireMockExtension implements BeforeEachCallback, AfterEachCallback {
 
-    private WireMockServer wireMockServer;
+  private WireMockServer wireMockServer;
 
-    @Override
-    public void beforeEach(ExtensionContext context) {
-        // Find the FraudCheckMock annotation on the test method or class
-        FraudCheckMock mockConfig = context.getTestMethod()
-                .map(method -> method.getAnnotation(FraudCheckMock.class))
-                .orElseGet(() -> context.getTestClass()
+  @Override
+  public void beforeEach(ExtensionContext context) {
+    // Find the FraudCheckMock annotation on the test method or class
+    FraudCheckMock mockConfig =
+        context
+            .getTestMethod()
+            .map(method -> method.getAnnotation(FraudCheckMock.class))
+            .orElseGet(
+                () ->
+                    context
+                        .getTestClass()
                         .map(clazz -> clazz.getAnnotation(FraudCheckMock.class))
                         .orElse(null));
 
-        if (mockConfig != null) {
-            setupWireMock(mockConfig);
-        }
+    if (mockConfig != null) {
+      setupWireMock(mockConfig);
+    }
+  }
+
+  private void setupWireMock(FraudCheckMock config) {
+    wireMockServer = new WireMockServer(WireMockConfiguration.wireMockConfig().port(config.port()));
+    wireMockServer.start();
+    WireMock.configureFor("0.0.0.0", config.port());
+
+    // Create the response body based on annotation parameters
+    String responseBody =
+        String.format(
+            "{\n"
+                + "  \"status\": \"%s\",\n"
+                + "  \"decision\": \"%s\",\n"
+                + "  \"riskScore\": %.1f,\n"
+                + "  \"reason\": \"%s\",\n"
+                + "  \"requiresManualReview\": %s,\n"
+                + "  \"additionalVerificationRequired\": %s\n"
+                + "}",
+            config.status(),
+            config.decision(),
+            config.riskScore(),
+            config.reason(),
+            config.requiresManualReview(),
+            config.additionalVerificationRequired());
+
+    // Mock the fraud detection service endpoint
+    ResponseDefinitionBuilder response =
+        aResponse()
+            .withStatus(config.httpStatus())
+            .withHeader("Content-Type", "application/json")
+            .withBody(responseBody);
+
+    if (config.delayMs() > 0) {
+      response.withFixedDelay(config.delayMs());
     }
 
-    private void setupWireMock(FraudCheckMock config) {
-        wireMockServer = new WireMockServer(WireMockConfiguration.wireMockConfig().port(config.port()));
-        wireMockServer.start();
-        WireMock.configureFor("0.0.0.0", config.port());
-
-        // Create the response body based on annotation parameters
-        String responseBody = String.format("{\n" +
-                        "  \"status\": \"%s\",\n" +
-                        "  \"decision\": \"%s\",\n" +
-                        "  \"riskScore\": %.1f,\n" +
-                        "  \"reason\": \"%s\",\n" +
-                        "  \"requiresManualReview\": %s,\n" +
-                        "  \"additionalVerificationRequired\": %s\n" +
-                        "}",
-                config.status(),
-                config.decision(),
-                config.riskScore(),
-                config.reason(),
-                config.requiresManualReview(),
-                config.additionalVerificationRequired());
-
-        // Mock the fraud detection service endpoint
-        ResponseDefinitionBuilder response = aResponse()
-                        .withStatus(config.httpStatus())
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(responseBody);
-
-        if (config.delayMs() > 0) {
-            response.withFixedDelay(config.delayMs());
-        }
-
-        if (config.connectionError()) {
-            response.withFault(Fault.CONNECTION_RESET_BY_PEER);
-        }
-        wireMockServer.stubFor(
-                post(urlPathMatching(config.endpoint()))
-                        .willReturn(response));
+    if (config.connectionError()) {
+      response.withFault(Fault.CONNECTION_RESET_BY_PEER);
     }
+    wireMockServer.stubFor(post(urlPathMatching(config.endpoint())).willReturn(response));
+  }
 
-    @Override
-    public void afterEach(ExtensionContext context) {
-        if (wireMockServer != null) {
-            wireMockServer.stop();
-        }
+  @Override
+  public void afterEach(ExtensionContext context) {
+    if (wireMockServer != null) {
+      wireMockServer.stop();
     }
+  }
 
-    public String getBaseUrl() {
-        if (wireMockServer != null) {
-            return "http://host.docker.internal:" + wireMockServer.port();
-        }
-        return null;
-    }}
+  public String getBaseUrl() {
+    if (wireMockServer != null) {
+      return "http://host.docker.internal:" + wireMockServer.port();
+    }
+    return null;
+  }
+}
