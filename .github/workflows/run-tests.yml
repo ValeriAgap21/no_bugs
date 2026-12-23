@@ -45,7 +45,7 @@ jobs: # аналог этапов
         if: always()
         run: |
           chmod +x ./.swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline
-          ./.swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
+          ./.swagger-coverage-commandline/swagger-coverage-commandline-1.5.0/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i swagger-coverage-output
 
       - name: Load test report history
         uses: actions/checkout@v4
