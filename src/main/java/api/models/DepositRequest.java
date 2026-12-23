@@ -10,6 +10,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class DepositRequest extends BaseModel {
-  private Integer id;
-  private Double balance;
+  private Integer accountId;
+  private Double amount;
 }

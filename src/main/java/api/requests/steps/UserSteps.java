@@ -24,11 +24,13 @@ public class UserSteps {
   }
 
   public List<AccountResponse> getAllAccounts() {
+    return StepLogger.log("User " + username + " get all accounts", () -> {
     return new ValidatedCrudRequester<AccountResponse>(
             RequestSpecs.authAsUser(username, password),
             Endpoint.CUSTOMER_ACCOUNTS,
             ResponseSpecs.requestReturnsOK())
         .getAll(AccountResponse[].class);
+    });
   }
 
   public AccountResponse createAccount() {
@@ -56,9 +58,9 @@ public class UserSteps {
         .as(ProfileResponse.class);
   }
 
-  public void makeDeposit(Integer id, Double balance) {
+  public void makeDeposit(Integer accountId, Double amount) {
 
-    DepositRequest depositRequest = DepositRequest.builder().id(id).balance(balance).build();
+    DepositRequest depositRequest = DepositRequest.builder().accountId(accountId).amount(amount).build();
 
     new CrudRequester(
             RequestSpecs.authAsUser(username, password),

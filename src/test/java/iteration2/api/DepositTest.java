@@ -116,7 +116,7 @@ public class DepositTest extends BaseTest {
     DaoAndModelAssertions.assertThat(accountBeforeDeposit, accountDaoBeforeDeposit).match();
 
     DepositRequest depositRequest =
-        DepositRequest.builder().id(accountBeforeDeposit.getId()).balance(null).build();
+        DepositRequest.builder().accountId(accountBeforeDeposit.getId()).amount(null).build();
 
     new CrudRequester(
             RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
@@ -162,8 +162,8 @@ public class DepositTest extends BaseTest {
 
     DepositRequest depositRequest =
         DepositRequest.builder()
-            .id(accountBeforeDepositForUser2.getId())
-            .balance(RandomData.getValidDepositAmount())
+            .accountId(accountBeforeDepositForUser2.getId())
+            .amount(RandomData.getValidDepositAmount())
             .build();
 
     new CrudRequester(
@@ -214,8 +214,8 @@ public class DepositTest extends BaseTest {
 
     DepositRequest depositRequest =
         DepositRequest.builder()
-            .id(nonExistingAccountId)
-            .balance(RandomData.getValidDepositAmount())
+            .accountId(nonExistingAccountId)
+            .amount(RandomData.getValidDepositAmount())
             .build();
 
     new CrudRequester(

@@ -45,6 +45,8 @@ services:
 
   selenoid:
     image: aerokube/selenoid:latest
+    environment:
+      - DOCKER_API_VERSION=1.40
     ports:
       - "4444:4444"
     volumes:

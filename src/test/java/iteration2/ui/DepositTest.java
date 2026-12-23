@@ -20,7 +20,7 @@ public class DepositTest extends BaseUiTest {
         .makeDeposit(amount)
         .checkAlertMessageAndAccept(
             BankAlert.SUCCESSFULLY_DEPOSITED.getMessage(
-                amount, SessionStorage.getAccount().getId()))
+                amount, SessionStorage.getAccount().getAccountNumber()))
         .checkBalanceIncreasedByOnApiLevel(amount);
   }
 

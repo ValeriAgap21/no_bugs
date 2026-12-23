@@ -1,5 +1,6 @@
 package iteration2.api;
 
+import static api.dao.comparison.DaoAndModelAssertions.assertThat;
 import static api.models.comparison.ProfileAssertions.profileNameChangedTo;
 import static api.models.comparison.ProfileAssertions.profileNameUnchanged;
 
@@ -54,7 +55,7 @@ public class UpdateUserNameTest extends BaseTest {
 
     softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(name);
 
-    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+    assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
   }
 
   public static Stream<Arguments> userNameInvalidData() {
@@ -91,7 +92,7 @@ public class UpdateUserNameTest extends BaseTest {
 
     softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(userDaoBeforeUpdate.getName());
 
-    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+    assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
   }
 
   @Test
@@ -117,12 +118,11 @@ public class UpdateUserNameTest extends BaseTest {
 
     softly.assertThat(userDaoAfterUpdate.getName()).isEqualTo(userDaoBeforeUpdate.getName());
 
-    DaoAndModelAssertions.assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
+    assertThat(profileAfterUpdate, userDaoAfterUpdate).match();
   }
 
   @Test
   public void userCanNotUpdateNameWithNullTest() {
-
     CreateUserRequest userRequest = AdminSteps.createUser();
 
     ProfileResponse profileBeforeUpdate = ProfileSteps.getProfile(userRequest);

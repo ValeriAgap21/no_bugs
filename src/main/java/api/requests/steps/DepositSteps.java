@@ -9,9 +9,9 @@ import api.specs.ResponseSpecs;
 
 public class DepositSteps {
 
-  public static void makeDeposit(CreateUserRequest userRequest, Integer id, Double balance) {
+  public static void makeDeposit(CreateUserRequest userRequest, Integer accountId, Double amount) {
 
-    DepositRequest depositRequest = DepositRequest.builder().id(id).balance(balance).build();
+    DepositRequest depositRequest = DepositRequest.builder().accountId(accountId).amount(amount).build();
 
     new CrudRequester(
             RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
@@ -21,9 +21,9 @@ public class DepositSteps {
   }
 
   public static void makeInvalidDeposit(
-      CreateUserRequest userRequest, Integer id, Double balance, String error) {
+      CreateUserRequest userRequest, Integer accountId, Double amount, String error) {
 
-    DepositRequest depositRequest = DepositRequest.builder().id(id).balance(balance).build();
+    DepositRequest depositRequest = DepositRequest.builder().accountId(accountId).amount(amount).build();
 
     new CrudRequester(
             RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),

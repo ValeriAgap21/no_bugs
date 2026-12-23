@@ -20,10 +20,10 @@ public class TransferPage extends BasePage<TransferPage> {
   private SelenideElement amountField = $(Selectors.byAttribute("placeholder", "Enter amount"));
   private SelenideElement confirmationCheckbox = $(Selectors.byId("confirmCheck"));
   private SelenideElement sendTransfer = $(Selectors.byText("🚀 Send Transfer"));
-  private SelenideElement matchingTransaction = $(Selectors.byText("Matching Transactions"));
   private SelenideElement modalWindow = $(Selectors.byClassName("modal-content"));
   private SelenideElement repeatTransfer = $(Selectors.byText("🔁 Repeat Transfer"));
   private SelenideElement accountForm = $(Selectors.byCssSelector("select.form-control"));
+  private SelenideElement transactionHistory = $(Selectors.byText("Transaction History"));
 
   @Override
   public String url() {
@@ -37,18 +37,18 @@ public class TransferPage extends BasePage<TransferPage> {
   }
 
   public TransferPage makeTransfer(
-      Integer senderAccountId, Integer recipientAccountId, double amount) {
+      Integer senderAccountId, String recipientAccountNumber, double amount) {
     senderAccountField.selectOptionByValue(String.valueOf(senderAccountId));
-    recipientAccountNumberField.setValue("ACC" + recipientAccountId);
+    recipientAccountNumberField.setValue(recipientAccountNumber);
     amountField.setValue(String.valueOf(amount));
     confirmationCheckbox.click();
     sendTransfer.click();
     return this;
   }
 
-  public TransferPage makeTransfer(Integer senderAccountId, Integer recipientAccountId) {
+  public TransferPage makeTransfer(Integer senderAccountId, String recipientAccountNumber) {
     senderAccountField.selectOptionByValue(String.valueOf(senderAccountId));
-    recipientAccountNumberField.setValue("ACC" + recipientAccountId);
+    recipientAccountNumberField.setValue(recipientAccountNumber);
     confirmationCheckbox.click();
     sendTransfer.click();
     return this;
@@ -56,13 +56,12 @@ public class TransferPage extends BasePage<TransferPage> {
 
   public TransferPage makeTransfer(double amount) {
     return makeTransfer(
-            SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount);
+            SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getAccountNumber(), amount);
   }
 
-  public TransferPage tryToMakeTransferWithoutConfirmation(
-      Integer senderAccountId, Integer recipientAccountId, double amount) {
+  public TransferPage tryToMakeTransferWithoutConfirmation(Integer senderAccountId, String recipientAccountNumber, double amount) {
     senderAccountField.selectOptionByValue(String.valueOf(senderAccountId));
-    recipientAccountNumberField.setValue("ACC" + recipientAccountId);
+    recipientAccountNumberField.setValue(recipientAccountNumber);
     amountField.setValue(String.valueOf(amount));
     confirmationCheckbox.shouldNotBe(Condition.checked);
     sendTransfer.click();
@@ -71,7 +70,7 @@ public class TransferPage extends BasePage<TransferPage> {
 
   public TransferPage moveToTransferAgainOption() {
     transferAgainOption.click();
-    matchingTransaction.shouldBe(Condition.visible);
+    transactionHistory.shouldBe(Condition.visible);
     return this;
   }
 
@@ -79,7 +78,7 @@ public class TransferPage extends BasePage<TransferPage> {
     $(Selectors.byXpath(
             String.format(
                 Locale.US,
-                "//li[contains(., 'TRANSFER_OUT - $%.2f')]//button[contains(., 'Repeat')]",
+                    "//li[.//strong[text()='TRANSFER_OUT'] and contains(., '$%.2f')]//button[contains(., 'Repeat')]",
                 amount)))
         .click();
     modalWindow.shouldBe(Condition.visible);
@@ -97,7 +96,7 @@ public class TransferPage extends BasePage<TransferPage> {
     $(Selectors.byXpath(
             String.format(
                 Locale.US,
-                "//li[contains(., 'TRANSFER_OUT - $%.2f')]//button[contains(., 'Repeat')]",
+                    "//li[.//strong[text()='TRANSFER_OUT'] and contains(., '$%.2f')]//button[contains(., 'Repeat')]",
                 amount)))
         .click();
     modalWindow.shouldBe(Condition.visible);
@@ -130,5 +129,10 @@ public class TransferPage extends BasePage<TransferPage> {
 
   public TransferPage reloadTransferPage() {
     return open();
+  }
+
+  public TransferPage selectAccountForTransactionHistory(Integer accountId) {
+    accountForm.selectOptionByValue(String.valueOf(accountId));
+    return this;
   }
 }

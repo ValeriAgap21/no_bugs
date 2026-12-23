@@ -32,7 +32,7 @@ public class ResponseSpecs {
   public static ResponseSpecification requestReturnsBadRequest(String error) {
     return defaultResponseBuilder()
         .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
-        .expectBody(Matchers.equalTo(error))
+        .expectBody("message", Matchers.equalTo(error))
         .build();
   }
 
@@ -43,7 +43,7 @@ public class ResponseSpecs {
   public static ResponseSpecification requestReturnsForbidden(String error) {
     return defaultResponseBuilder()
         .expectStatusCode(HttpStatus.SC_FORBIDDEN)
-        .expectBody(Matchers.equalTo(error))
+        .expectBody("message", Matchers.equalTo(error))
         .build();
   }
 }

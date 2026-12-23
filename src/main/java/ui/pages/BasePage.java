@@ -7,12 +7,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import api.models.CreateUserRequest;
 import api.specs.RequestSpecs;
+import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import java.util.List;
 import java.util.function.Function;
+
+import com.codeborne.selenide.WebDriverRunner;
 import org.assertj.core.api.SoftAssertions;
 import org.openqa.selenium.Alert;
 import ui.elements.BaseElement;
@@ -43,9 +46,27 @@ public abstract class BasePage<T extends BasePage> {
   }
 
   public static void authAsUser(String username, String password) {
+    System.out.println("AUTH Thread: "
+            + Thread.currentThread().getName());
+    System.out.println("AUTH Remote: "
+            + Configuration.remote);
+    System.out.println("AUTH Base URL: "
+            + Configuration.baseUrl);
+    System.out.println("AUTH Browser exists: "
+            + WebDriverRunner.hasWebDriverStarted());
+
     Selenide.open("/");
-    String userAuthHeader = RequestSpecs.getUserAuthHeader(username, password);
-    executeJavaScript("localStorage.setItem('authToken', arguments[0]);", userAuthHeader);
+
+    System.out.println("AUTH Driver: "
+            + WebDriverRunner.getWebDriver().getClass().getName());
+
+    String userAuthHeader =
+            RequestSpecs.getUserAuthHeader(username, password);
+
+    executeJavaScript(
+            "localStorage.setItem('authToken', arguments[0]);",
+            userAuthHeader
+    );
   }
 
   public static void authAsUser(CreateUserRequest createUserRequest) {

@@ -14,42 +14,48 @@ public class TransferTest extends BaseUiTest {
   @Test
   @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
   public void userCanMakeTransferWithValidAmountToAnotherAccountTest() {
-    double amount = RandomData.getValidTransferAmount(SessionStorage.getAccount(1).getBalance());
+    double amount = RandomData.getValidTransferAmount(
+            SessionStorage.getAccount(1).getBalance());
 
     new TransferPage()
-        .open()
-        .checkTransferOptions()
-        .makeTransfer(amount)
-        .checkAlertMessageAndAccept(
-            BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(
-                amount, SessionStorage.getAccount(2).getId()))
-        .checkBalancesChangedOnApiLevel(amount);
+            .open()
+            .checkTransferOptions()
+            .makeTransfer(amount)
+            .checkAlertMessageAndAccept(
+                    BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(
+                            amount, SessionStorage.getAccount(2).getAccountNumber()))
+            .checkBalancesChangedOnApiLevel(amount);
   }
 
   @Test
   @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
   public void userCanRepeatTransferOperationFromHistoryTest() {
-    double amount =
-        RandomData.getValidTransferAmount(SessionStorage.getAccount(1).getBalance() / 2);
+    double amount = RandomData.getValidTransferAmount(
+            SessionStorage.getAccount(1).getBalance() / 2);
 
     SoftAssertions softly = new SoftAssertions();
 
     new TransferPage()
-        .open()
-        .checkTransferOptions()
-        .makeTransfer(
-            SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
-        .checkAlertMessageAndAccept(
-            BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(
-                amount, SessionStorage.getAccount(2).getId()))
-        .reloadTransferPage()
-        .moveToTransferAgainOption()
-        .repeatTransfer(SessionStorage.getAccount(1).getId(), amount)
-        .checkAlertMessageAndAcceptSoftly(
-            softly,
-            BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(
-                amount, SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId()))
-        .checkBalancesChangedOnApiLevel(amount * 2);
+            .open()
+            .checkTransferOptions()
+            .makeTransfer(
+                    SessionStorage.getAccount(1).getId(),
+                    SessionStorage.getAccount(2).getAccountNumber(),
+                    amount)
+            .checkAlertMessageAndAccept(
+                    BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(
+                            amount, SessionStorage.getAccount(2).getAccountNumber()))
+            .reloadTransferPage()
+            .moveToTransferAgainOption()
+            .selectAccountForTransactionHistory(SessionStorage.getAccount(1).getId())
+            .repeatTransfer(SessionStorage.getAccount(1).getId(), amount)
+            .checkAlertMessageAndAcceptSoftly(
+                    softly,
+                    BankAlert.REPEAT_TRANSFER_SUCCESSFUL.getMessage(
+                            amount,
+                            SessionStorage.getAccount(1).getId(),
+                            SessionStorage.getAccount(2).getId()))
+            .checkBalancesChangedOnApiLevel(amount * 2);
 
     softly.assertAll();
   }
@@ -57,35 +63,43 @@ public class TransferTest extends BaseUiTest {
   @Test
   @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
   public void userCanNotMakeTransferWithoutConfirmationTest() {
-    double amount = RandomData.getValidTransferAmount(SessionStorage.getAccount(1).getBalance());
+    double amount = RandomData.getValidTransferAmount(
+            SessionStorage.getAccount(1).getBalance());
 
     new TransferPage()
-        .open()
-        .checkTransferOptions()
-        .tryToMakeTransferWithoutConfirmation(
-            SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
-        .checkAlertMessageAndAccept(BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage())
-        .checkBalancesUnchangedOnApiLevel();
+            .open()
+            .checkTransferOptions()
+            .tryToMakeTransferWithoutConfirmation(
+                    SessionStorage.getAccount(1).getId(),
+                    SessionStorage.getAccount(2).getAccountNumber(),
+                    amount)
+            .checkAlertMessageAndAccept(
+                    BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage())
+            .checkBalancesUnchangedOnApiLevel();
   }
 
   @Test
   @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
   public void userCanNotRepeatTransferOperationFromHistoryWithoutConfirmationTest() {
-    double amount =
-        RandomData.getValidTransferAmount(SessionStorage.getAccount(1).getBalance() / 2);
+    double amount = RandomData.getValidTransferAmount(
+            SessionStorage.getAccount(1).getBalance() / 2);
 
     new TransferPage()
-        .open()
-        .checkTransferOptions()
-        .makeTransfer(
-            SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
-        .checkAlertMessageAndAccept(
-            BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(
-                amount, SessionStorage.getAccount(2).getId()))
-        .reloadTransferPage()
-        .moveToTransferAgainOption()
-        .tryToRepeatTransferWithoutConfirmation(SessionStorage.getAccount(1).getId(), amount)
-        .checkBalancesChangedOnApiLevel(amount);
+            .open()
+            .checkTransferOptions()
+            .makeTransfer(
+                    SessionStorage.getAccount(1).getId(),
+                    SessionStorage.getAccount(2).getAccountNumber(),
+                    amount)
+            .checkAlertMessageAndAccept(
+                    BankAlert.SUCCESSFULLY_TRANSFERRED.getMessage(
+                            amount, SessionStorage.getAccount(2).getAccountNumber()))
+            .reloadTransferPage()
+            .moveToTransferAgainOption()
+            .selectAccountForTransactionHistory(SessionStorage.getAccount(1).getId())
+            .tryToRepeatTransferWithoutConfirmation(
+                    SessionStorage.getAccount(1).getId(), amount)
+            .checkBalancesChangedOnApiLevel(amount);
   }
 
   @Test
@@ -94,23 +108,28 @@ public class TransferTest extends BaseUiTest {
     double amount = RandomData.getDepositAmountAboveLimit();
 
     new TransferPage()
-        .open()
-        .checkTransferOptions()
-        .makeTransfer(
-            SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId(), amount)
-        .checkAlertMessageAndAccept(BankAlert.INVALID_TRANSFER.getMessage())
-        .checkBalancesUnchangedOnApiLevel();
+            .open()
+            .checkTransferOptions()
+            .makeTransfer(
+                    SessionStorage.getAccount(1).getId(),
+                    SessionStorage.getAccount(2).getAccountNumber(),
+                    amount)
+            .checkAlertMessageAndAccept(
+                    BankAlert.INVALID_TRANSFER.getMessage())
+            .checkBalancesUnchangedOnApiLevel();
   }
 
   @Test
   @UserSession(value = 2, auth = 1, accounts = 1, deposit = true)
   public void userCanNotMakeTransferWithEmptyRequiredFieldTest() {
-
     new TransferPage()
-        .open()
-        .checkTransferOptions()
-        .makeTransfer(SessionStorage.getAccount(1).getId(), SessionStorage.getAccount(2).getId())
-        .checkAlertMessageAndAccept(BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage())
-        .checkBalancesUnchangedOnApiLevel();
+            .open()
+            .checkTransferOptions()
+            .makeTransfer(
+                    SessionStorage.getAccount(1).getId(),
+                    SessionStorage.getAccount(2).getAccountNumber())
+            .checkAlertMessageAndAccept(
+                    BankAlert.FILL_ALL_FIELDS_AND_CONFIRM.getMessage())
+            .checkBalancesUnchangedOnApiLevel();
   }
 }

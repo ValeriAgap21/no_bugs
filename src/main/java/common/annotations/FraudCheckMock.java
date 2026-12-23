@@ -28,7 +28,7 @@ public @interface FraudCheckMock {
   boolean additionalVerificationRequired() default false;
 
   /** The WireMock port to use */
-  int port() default 8080;
+  int port() default 8081;
 
   /** The endpoint path to mock */
   String endpoint() default "/fraud-check";
