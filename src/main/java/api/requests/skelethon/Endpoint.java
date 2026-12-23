@@ -20,7 +20,7 @@ import lombok.Getter;
 public enum Endpoint {
   ADMIN_USER("/admin/users", CreateUserRequest.class, CreateUserResponse.class),
 
-  LOGIN("auth/login", LoginUserRequest.class, LoginUserResponse.class),
+  LOGIN("/auth/login", LoginUserRequest.class, LoginUserResponse.class),
 
   ACCOUNTS("/accounts", BaseModel.class, AccountResponse.class),
 
