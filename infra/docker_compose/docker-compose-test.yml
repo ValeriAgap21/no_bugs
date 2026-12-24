@@ -12,6 +12,8 @@ services:
       - FRAUD_DETECTION_SERVICE_URL=http://host.docker.internal:8081
       - FRAUD_DETECTION_TIMEOUT_SECONDS=5
       - SPRING_JACKSON_SERIALIZATION_FAIL_ON_EMPTY_BEANS=false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - postgres
     networks:
