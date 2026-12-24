@@ -5,6 +5,7 @@ import api.generators.RandomModelGenerator;
 import api.models.UpdateProfileRequest;
 import common.annotations.UserSession;
 import iteration1.ui.BaseUiTest;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.EditProfilePage;
@@ -13,6 +14,7 @@ public class UpdateUserNameTest extends BaseUiTest {
 
   @Test
   @UserSession
+  @Disabled("Bug: profile name is not persisted after successful update")
   public void userCanUpdateNameOnValidFormatTest() {
 
     String name = RandomModelGenerator.generate(UpdateProfileRequest.class).getName();

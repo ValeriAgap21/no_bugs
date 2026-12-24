@@ -1,5 +1,6 @@
 package ui.pages;
 
+import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 
 import api.requests.steps.AccountSteps;
@@ -8,6 +9,7 @@ import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import common.storage.SessionStorage;
+
 import java.util.Locale;
 
 public class TransferPage extends BasePage<TransferPage> {
@@ -31,8 +33,8 @@ public class TransferPage extends BasePage<TransferPage> {
   }
 
   public TransferPage checkTransferOptions() {
-    newTransferOption.shouldBe(Condition.visible);
-    transferAgainOption.shouldBe(Condition.visible);
+    newTransferOption.shouldBe(visible);
+    transferAgainOption.shouldBe(visible);
     return this;
   }
 
@@ -42,6 +44,7 @@ public class TransferPage extends BasePage<TransferPage> {
     recipientAccountNumberField.setValue(recipientAccountNumber);
     amountField.setValue(String.valueOf(amount));
     confirmationCheckbox.click();
+    Selenide.sleep(4000);
     sendTransfer.click();
     return this;
   }
@@ -50,6 +53,7 @@ public class TransferPage extends BasePage<TransferPage> {
     senderAccountField.selectOptionByValue(String.valueOf(senderAccountId));
     recipientAccountNumberField.setValue(recipientAccountNumber);
     confirmationCheckbox.click();
+    Selenide.sleep(4000);
     sendTransfer.click();
     return this;
   }
@@ -70,7 +74,7 @@ public class TransferPage extends BasePage<TransferPage> {
 
   public TransferPage moveToTransferAgainOption() {
     transferAgainOption.click();
-    transactionHistory.shouldBe(Condition.visible);
+    transactionHistory.shouldBe(visible);
     return this;
   }
 
@@ -80,9 +84,9 @@ public class TransferPage extends BasePage<TransferPage> {
                 Locale.US,
                     "//li[.//strong[text()='TRANSFER_OUT'] and contains(., '$%.2f')]//button[contains(., 'Repeat')]",
                 amount)))
-        .click();
-    modalWindow.shouldBe(Condition.visible);
-    repeatTransfer.shouldBe(Condition.visible);
+            .click();
+    modalWindow.shouldBe(visible);
+    repeatTransfer.shouldBe(visible);
     accountForm.selectOptionByValue(String.valueOf(senderAccountId));
     Selenide.sleep(4000);
     confirmationCheckbox.click();
@@ -98,9 +102,9 @@ public class TransferPage extends BasePage<TransferPage> {
                 Locale.US,
                     "//li[.//strong[text()='TRANSFER_OUT'] and contains(., '$%.2f')]//button[contains(., 'Repeat')]",
                 amount)))
-        .click();
-    modalWindow.shouldBe(Condition.visible);
-    repeatTransfer.shouldBe(Condition.visible);
+            .click();
+    modalWindow.shouldBe(visible);
+    repeatTransfer.shouldBe(visible);
     accountForm.selectOptionByValue(String.valueOf(senderAccountId));
     confirmationCheckbox.shouldNotBe(Condition.checked);
     sendTransfer.shouldBe(Condition.disabled);

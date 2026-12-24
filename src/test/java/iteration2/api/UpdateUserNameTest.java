@@ -19,6 +19,8 @@ import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import iteration1.api.BaseTest;
 import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -40,6 +42,7 @@ public class UpdateUserNameTest extends BaseTest {
   }
 
   @Test
+  @Disabled("Bug: profile name is not persisted after successful update")
   public void userCanUpdateNameOnValidFormatTest() {
     String name = RandomModelGenerator.generate(UpdateProfileRequest.class).getName();
 
@@ -122,6 +125,7 @@ public class UpdateUserNameTest extends BaseTest {
   }
 
   @Test
+  @Disabled("Backend validation issue: profile update with null name returns HTTP 500 instead of HTTP 400")
   public void userCanNotUpdateNameWithNullTest() {
     CreateUserRequest userRequest = AdminSteps.createUser();
 

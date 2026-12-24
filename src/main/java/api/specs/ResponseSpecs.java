@@ -46,4 +46,10 @@ public class ResponseSpecs {
         .expectBody("message", Matchers.equalTo(error))
         .build();
   }
+
+  public static ResponseSpecification requestReturnsUnauthorized() {
+    return defaultResponseBuilder()
+            .expectStatusCode(HttpStatus.SC_UNAUTHORIZED)
+            .build();
+  }
 }

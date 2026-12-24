@@ -4,9 +4,13 @@ import api.dao.AccountDao;
 import api.dao.comparison.DaoAndModelAssertions;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.AccountSteps;
 import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import org.junit.jupiter.api.Test;
 
 public class CreateAccountTest extends BaseTest {
@@ -30,5 +34,14 @@ public class CreateAccountTest extends BaseTest {
         DataBaseSteps.getAccountByAccountNumber(createdAccount.getAccountNumber());
 
     DaoAndModelAssertions.assertThat(createdAccount, accountDao).match();
+  }
+
+  @Test
+  public void unauthorizedUserCanNotGetAccountsTest() {
+    new CrudRequester(
+            RequestSpecs.unauthSpec(),
+            Endpoint.CUSTOMER_ACCOUNTS,
+            ResponseSpecs.requestReturnsUnauthorized())
+            .getAll(AccountResponse.class);
   }
 }
